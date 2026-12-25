@@ -1,7 +1,7 @@
 # Drone builder
 
 Enter one size, get a whole drone build. Next.js (App Router) + TypeScript, plain CSS, Supabase for accounts.
-`index.html` is the old single-page calculator, kept for reference. `teardown.html` is the step 1 drawing prototype.
+`teardown.html` is the step 1 drawing prototype.
 
 ## Run
     npm install
@@ -10,7 +10,7 @@ Enter one size, get a whole drone build. Next.js (App Router) + TypeScript, plai
     npm run typecheck && npm run build
 
 ## Layout
-- `lib/engine.ts`    calculator, pure functions, moved unchanged from `index.html`
+- `lib/engine.ts`    calculator, pure functions
 - `lib/motors.ts`    published motor test rows (until they live in Supabase)
 - `lib/drawing.ts`   parametric SVG drone
 - `lib/share.ts`     build <-> link, validates untrusted input with zod
@@ -34,6 +34,15 @@ Enter one size, get a whole drone build. Next.js (App Router) + TypeScript, plai
 `/api/prices` searches shops from `SHOPS` in `lib/prices.ts`: RCShop BD (WooCommerce, BDT), RaceDayQuads and Rotor Riot (Shopify, USD).
 Add a shop only if its `robots.txt` allows it and it has a public product API (Shopify `search/suggest.json` or WooCommerce `wp-json/wc/store/v1/products`).
 BDTronics and DroneFly BD were checked and left out: their robots.txt disallows `/search`. electronics.com.bd has a generic-electronics search that returns off-topic results.
+
+## Data sources
+- **Shop catalog** (`data/catalog.json`, Supabase `catalog` table): product titles, prices, stock and links copied from the public product lists of six shops (RCDrone, Unmanned Tech, Hobbywing, RaceDayQuads, Rotor Riot, IRLock). Prices change; the shop link is the truth. Only shops whose `robots.txt` allows it are read.
+- **Motor specifications** (`data/motor-specs.json`): [marc-frank/motor-database](https://github.com/marc-frank/motor-database), MIT licence, Copyright (c) 2024 Marc Frank. These are the numbers each maker publishes, not independent measurements.
+- **Propeller coefficients** (`data/prop-static.json`, `data/prop-coeffs.json`): derived from the UIUC Propeller Database (static thrust and power coefficients, median of the points at or above half the top RPM). Only derived numbers are stored, not the original files. Please cite: J.B. Brandt, R.W. Deters, G.K. Ananda, O.D. Dantsker, M.S. Selig, *UIUC Propeller Database, Vols 1-4*, University of Illinois at Urbana-Champaign. https://m-selig.ae.illinois.edu/props/propDB.html
+- **Exchange rate:** open.er-api.com, refreshed every 12 hours.
+- **Import duty and VAT** in the landed-cost estimate are editable inputs. The 14% duty is a placeholder, not a verified tariff rate; VAT is 15%.
+- **Motor thrust tests** (`lib/motors.ts`): 26 rows published by the makers or testers, each with its source.
+- The physics cross-check of full-throttle thrust is checked against 6 published tests of 5 inch props only, and is shown for props up to 5.5 inch.
 
 ## Not done yet
 Site name, Google-or-email decision, whether shared builds show the author (currently anonymous), motor library read from Supabase (still the file), telemetry trace in the Tune section, rate limiting of save/share (Supabase project-level limits only; the per-user cap of 100 builds is enforced in the database).
