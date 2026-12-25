@@ -1,0 +1,10 @@
+{
+  "crons": [
+    { "path": "/api/cron/catalog?shop=rdq", "schedule": "0 2 * * *" },
+    { "path": "/api/cron/catalog?shop=rr", "schedule": "20 2 * * *" },
+    { "path": "/api/cron/catalog?shop=hobbywing", "schedule": "40 2 * * *" },
+    { "path": "/api/cron/catalog?shop=irlock", "schedule": "0 3 * * *" },
+    { "path": "/api/cron/catalog?shop=unmanned", "schedule": "0 4 * * 1,4" },
+    { "path": "/api/cron/catalog?shop=rcdrone", "schedule": "0 5 * * 1,4" }
+  ]
+}

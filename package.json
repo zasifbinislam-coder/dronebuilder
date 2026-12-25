@@ -1,0 +1,35 @@
+{
+  "name": "drone-builder",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "db:bundle": "node scripts/bundle-sql.mjs",
+    "check:supabase": "node scripts/check-supabase.mjs",
+    "catalog:ingest": "node scripts/ingest-catalog.mjs",
+    "catalog:secret": "node scripts/catalog-secret.mjs",
+    "catalog:sync": "node scripts/sync-catalog.mjs",
+    "catalog:update": "node scripts/ingest-catalog.mjs && node scripts/sync-catalog.mjs",
+    "motors:ingest": "node scripts/ingest-motor-specs.mjs",
+    "props:ingest": "node scripts/ingest-uiuc-props.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
