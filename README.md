@@ -36,7 +36,7 @@ Add a shop only if its `robots.txt` allows it and it has a public product API (S
 BDTronics and DroneFly BD were checked and left out: their robots.txt disallows `/search`. electronics.com.bd has a generic-electronics search that returns off-topic results.
 
 ## Data sources
-- **Shop catalog** (`data/catalog.json`, Supabase `catalog` table): product titles, prices, stock and links copied from the public product lists of six shops (RCDrone, Unmanned Tech, Hobbywing, RaceDayQuads, Rotor Riot, IRLock). Prices change; the shop link is the truth. Only shops whose `robots.txt` allows it are read.
+- **Shop catalog** (`data/catalog.json`, Supabase `catalog` table): product titles, prices, stock and links copied from the public product lists of six shops (RCDrone, Unmanned Tech, Hobbywing Direct, RaceDayQuads, Rotor Riot, IR-LOCK). Prices change; the shop link is the truth. Only shops whose `robots.txt` allows it are read.
 - **Motor specifications** (`data/motor-specs.json`): [marc-frank/motor-database](https://github.com/marc-frank/motor-database), MIT licence, Copyright (c) 2024 Marc Frank. These are the numbers each maker publishes, not independent measurements.
 - **Propeller coefficients** (`data/prop-static.json`, `data/prop-coeffs.json`): derived from the UIUC Propeller Database (static thrust and power coefficients, median of the points at or above half the top RPM). Only derived numbers are stored, not the original files. Please cite: J.B. Brandt, R.W. Deters, G.K. Ananda, O.D. Dantsker, M.S. Selig, *UIUC Propeller Database, Vols 1-4*, University of Illinois at Urbana-Champaign. https://m-selig.ae.illinois.edu/props/propDB.html
 - **Exchange rate:** open.er-api.com, refreshed every 12 hours.
