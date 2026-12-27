@@ -11,6 +11,8 @@ import { useUser } from "./useUser";
 import { useMotors } from "./useMotors";
 import PartsPanel from "./PartsPanel";
 import PartsList from "./PartsList";
+import BuildSummary from "./BuildSummary";
+import { summaryMetrics } from "@/lib/buildSummary";
 
 type Section = "frame" | "motors" | "power" | "brain" | "tune";
 const SECTIONS: { id: Section; step: string; title: string; part: string }[] = [
@@ -155,6 +157,7 @@ export default function Builder() {
         </nav></div>
 
       <div className="col">
+        <BuildSummary metrics={summaryMetrics(R)} label="Build summary" />
         <section className="panel" aria-label="Inputs">
           <label id="knowl">I know my</label>
           <div className="chips" role="group" aria-labelledby="knowl">
@@ -270,10 +273,10 @@ export default function Builder() {
           <button className="copy" type="button" onClick={() => navigator.clipboard?.writeText(String(R.flight))}>Copy</button>
         </section>
 
-        <PartsList R={R} name={title} />
-
         <p className="note">Every size, KV and current figure is an estimate from published manufacturer pairings and builder rules, not a measurement of your parts. Heavy-lift PID values are starting points: run AutoTune and check your motor&apos;s own thrust table before the first flight.</p>
       </div>
+
+      <PartsList R={R} name={title} />
     </main>
   );
 }

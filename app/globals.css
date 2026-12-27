@@ -147,7 +147,7 @@ table.sg{min-width:520px}table.sg tr.cur td{color:var(--mute)}
 table.sg small.up{color:inherit;font-weight:700;display:inline}table.sg small.down{display:inline;color:var(--warn)}
 
 /* parts list */
-table.pl{min-width:0}
+table.pl{min-width:720px}
 table.pl small.spec{display:block;font-size:12.5px;color:var(--mute);font-weight:400}
 table.pl td:first-child{width:52%}
 table.pl td.num{white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -264,3 +264,21 @@ label.check input{width:18px;height:18px;min-height:0}
 .strip dd{margin:0;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
 .strip .warn dd{color:var(--warn)}
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.builder>#list{grid-column:1/-1}
+@media print{.col>.strip{display:none}}
+
+/* phones: each part is a card, the numbers sit in one row under the name */
+@media (max-width:700px){
+  table.pl{min-width:0}
+  table.pl thead{display:none}
+  table.pl,table.pl tbody,table.pl tfoot{display:block}
+  table.pl tbody tr{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--rule)}
+  table.pl tbody td{display:block;border:0;padding:0}
+  table.pl tbody td:first-child{grid-column:1/-1;width:auto}
+  table.pl tbody td:nth-child(2)::before{content:"Qty";display:block;font-size:12px;color:var(--mute)}
+  table.pl tbody td:nth-child(3)::before{content:"Unit price";display:block;font-size:12px;color:var(--mute)}
+  table.pl tbody td:nth-child(4)::before{content:"Total";display:block;font-size:12px;color:var(--mute)}
+  table.pl tbody td:nth-child(5){grid-column:1/-1}
+  table.pl tfoot tr{display:flex;justify-content:space-between;padding:8px 0}
+  table.pl tfoot td{display:block;border:0}
+}
