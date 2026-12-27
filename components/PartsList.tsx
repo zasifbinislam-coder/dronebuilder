@@ -124,13 +124,15 @@ export default function PartsList({ R, name }: { R: BuildResult & Record<string,
         <label className="check"><input type="checkbox" checked={s.local} disabled={!s.online} onChange={(e) => { setFound({}); setS((p) => ({ ...p, local: e.target.checked })); }} /> Bangladesh shops first</label>
         <button type="button" onClick={() => { setFound({}); setTick((t) => t + 1); }} disabled={!s.online || looking}>{looking ? "Looking up…" : "Refresh prices"}</button>
       </div>
+      <p className="sr-only" role="status">{looking ? "" : `Total ${nothingPriced ? "not known yet" : `${money(total)} ${s.currency}`}. ${checkText ? `Check before you buy: ${checkText}.` : "Nothing to check."}`}</p>
       <BuildSummary label="Cost summary" metrics={[
         { label: "Total", value: nothingPriced ? "no prices yet" : `${money(total)} ${s.currency}` },
-        { label: "Check before you buy", value: checkText || "nothing flagged", warn: !!checkText },
+        { label: "Check before you buy", value: checkText || "Nothing to check", warn: !!checkText },
       ]} />
       <div className="tablewrap">
         <table className="lib pl">
-          <thead><tr><th>Part</th><th>Qty</th><th>Unit price</th><th>Total</th><th></th></tr></thead>
+          <caption className="sr-only">Parts list: what to buy, how many, unit price and total</caption>
+          <thead><tr><th scope="col">Part</th><th scope="col">Qty</th><th scope="col">Unit price</th><th scope="col">Total</th><th scope="col"><span className="sr-only">Remove</span></th></tr></thead>
           <tbody>
             {shown.map((l) => {
               const ex = isExtra(l.id), f = found[l.id], h = f?.hits[f.pick];
@@ -145,7 +147,7 @@ export default function PartsList({ R, name }: { R: BuildResult & Record<string,
                     {!ex && s.online && f?.status === "done" && f.hits.length === 0 && <small className="spec">no matching product found</small>}
                     {!ex && l.source === "included" && <small className="spec">included: {l.note}. Nothing to buy.</small>}
                     {!ex && l.source == null && f?.status !== "loading" && qOf[l.id] && (
-                      <small className="spec">look yourself: {SHOPS.map((sh, i) => <span key={sh.id}>{i > 0 && " · "}<a href={searchUrl(sh, qOf[l.id])} target="_blank" rel="noopener noreferrer">{sh.name}</a></span>)}</small>)}
+                      <small className="spec">Search yourself: {SHOPS.map((sh, i) => <span key={sh.id}>{i > 0 && " · "}<a href={searchUrl(sh, qOf[l.id])} target="_blank" rel="noopener noreferrer">{sh.name}</a></span>)}</small>)}
                     {!ex && l.source == null && !qOf[l.id] && <small className="spec">not searched for this part: type a price</small>}
                     {!ex && s.online && f?.status === "done" && h && (
                       <small className="found">
@@ -154,14 +156,14 @@ export default function PartsList({ R, name }: { R: BuildResult & Record<string,
                         {h.pack > 1 && <span className="tag">pack of {h.pack}</span>}
                         {!h.available && <span className="tag">sold out</span>}
                         {h.priceTo == null && <span className="tag">no exchange rate</span>}
-                        {h.match === "loose" && !f.chosen && (<>{" "}<button type="button" className="x" onClick={() => setFound((x) => ({ ...x, [l.id]: { ...f, chosen: true } }))}>use this price ({money(Math.round(((h.priceTo ?? h.price) / h.pack) * 100) / 100)} {h.priceTo != null ? s.currency : h.currency} each)</button></>)}
+                        {h.match === "loose" && !f.chosen && (<>{" "}<button type="button" className="x" onClick={() => setFound((x) => ({ ...x, [l.id]: { ...f, chosen: true } }))}>Use this price: {money(Math.round(((h.priceTo ?? h.price) / h.pack) * 100) / 100)} {h.priceTo != null ? s.currency : h.currency} each</button></>)}
                         {f.hits.length > 1 && (
                           <select aria-label={`Other matches for ${l.name}`} value={f.pick} onChange={(e) => setFound((x) => ({ ...x, [l.id]: { ...f, pick: +e.target.value, chosen: true } }))}>
                             {f.hits.map((x, i) => <option key={i} value={i}>{x.country === "BD" ? "BD " : ""}{x.shop} · {x.title.slice(0, 50)} · {x.priceTo ?? x.price} {x.priceTo != null ? s.currency : x.currency}</option>)}
                           </select>)}
                       </small>)}
                     {!ex && s.online && f?.status === "done" && h && (h.match === "loose" || !h.available) && (
-                      <small className="why">{[h.match === "loose" && "Closest match found, not the exact part: check the title and specs.", !h.available && "Sold out at this shop."].filter(Boolean).join(" ")}</small>)}
+                      <small className="why">{[h.match === "loose" && "Closest match, not the exact part. Check the title and specs.", !h.available && "Sold out at this shop."].filter(Boolean).join(" ")}</small>)}
                   </td>
                   <td>{ex ? <input aria-label="Quantity" type="number" min={1} max={999} value={l.qty} style={{ width: 70 }} onChange={(e) => editExtra(l.id, { qty: Math.max(1, Math.min(999, Math.round(+e.target.value) || 1)) })} /> : l.qty}</td>
                   <td>

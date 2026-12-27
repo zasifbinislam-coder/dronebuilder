@@ -1,5 +1,5 @@
-:root{--paper:#efeee9;--ink:#1a1b1d;--rule:#d9d7cf;--accent:#ffd400;--warn:#d6261f;--mute:#6b6a64}
-@media (prefers-color-scheme:dark){:root{--paper:#17181a;--ink:#e8e6df;--rule:#2a2b2e;--mute:#8d8c86}}
+:root{--paper:#efeee9;--ink:#1a1b1d;--rule:#d9d7cf;--accent:#ffd400;--warn:#d6261f;--warn-text:#b3191a;--mute:#6b6a64}
+@media (prefers-color-scheme:dark){:root{--paper:#17181a;--ink:#e8e6df;--rule:#2a2b2e;--mute:#8d8c86;--warn-text:#ff6b63}}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;
@@ -258,17 +258,17 @@ label.check input{width:18px;height:18px;min-height:0}
 }
 
 /* summary strip: a row of labelled numbers (build figures, cost) */
-.strip{display:flex;flex-wrap:wrap;gap:8px 24px;margin:0;padding:10px 0;border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink)}
+.strip{display:flex;flex-wrap:wrap;gap:8px 24px;margin:0;padding:12px 0;border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink)}
 .strip div{min-width:0}
 .strip dt{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
-.strip dd{margin:0;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
-.strip .warn dd{color:var(--warn)}
+.strip dd{margin:0;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.strip .warn dd{color:var(--warn-text)}
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .builder>#list{grid-column:1/-1}
 @media print{.col>.strip{display:none}}
 
 table.pl tbody tr.warn td:first-child{box-shadow:inset 4px 0 0 var(--warn);padding-left:12px}
-table.pl small.why{color:var(--warn);font-size:12.5px;margin-top:4px}
+table.pl small.why{color:var(--warn-text);font-size:12.5px;margin-top:4px}
 .panel#list .strip{margin-top:12px}
 /* phones: each part is a card, the numbers sit in one row under the name */
 @media (max-width:700px){
@@ -285,3 +285,4 @@ table.pl small.why{color:var(--warn);font-size:12.5px;margin-top:4px}
   table.pl tfoot tr{display:flex;justify-content:space-between;padding:8px 0}
   table.pl tfoot td{display:block;border:0}
 }
+@media (max-width:700px){table.pl button,table.pl select,table.pl input{min-height:44px}}
