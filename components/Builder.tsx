@@ -150,6 +150,7 @@ export default function Builder() {
   const isPick = (id: Section) => active === id;
   return (
     <main id="main" className="builder">
+      <div className="builder-grid">
       <div className="stage"><svg ref={svgRef} viewBox="0 0 1000 640" role="img" aria-label={`${R.N}-motor drone with ${D} inch props`} />
         {compact && <p className="legend" aria-hidden="true">1 Frame · 2 Motor · 3 Prop · 4 ESC · 5 Controller · 6 Battery</p>}
         <nav className="jump" aria-label="Jump to section">
@@ -274,6 +275,7 @@ export default function Builder() {
         </section>
 
         <p className="note">Every size, KV and current figure is an estimate from published manufacturer pairings and builder rules, not a measurement of your parts. Heavy-lift PID values are starting points: run AutoTune and check your motor&apos;s own thrust table before the first flight.</p>
+      </div>
       </div>
 
       <PartsList R={R} name={title} />
