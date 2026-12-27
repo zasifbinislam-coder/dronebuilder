@@ -267,6 +267,9 @@ label.check input{width:18px;height:18px;min-height:0}
 .builder>#list{grid-column:1/-1}
 @media print{.col>.strip{display:none}}
 
+table.pl tbody tr.warn td:first-child{box-shadow:inset 4px 0 0 var(--warn);padding-left:12px}
+table.pl small.why{color:var(--warn);font-size:12.5px;margin-top:4px}
+.panel#list .strip{margin-top:12px}
 /* phones: each part is a card, the numbers sit in one row under the name */
 @media (max-width:700px){
   table.pl{min-width:0}

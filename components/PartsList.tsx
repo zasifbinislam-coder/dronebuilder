@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { buildParts, priceLines, toCsv, toText, type AutoPrices, type ExtraLine, type Prices } from "@/lib/parts";
 import { queryFor, searchUrl, SHOPS } from "@/lib/prices";
 import { download, safeName } from "@/lib/export";
+import { buyChecks, checkSummary, type CheckItem } from "@/lib/buyCheck";
+import BuildSummary from "./BuildSummary";
 import type { BuildResult } from "@/lib/types";
 
 const KEY = "drone.prices";
@@ -97,6 +99,14 @@ export default function PartsList({ R, name }: { R: BuildResult & Record<string,
   const isExtra = (id: string) => s.extras.some((e) => e.id === id);
   const shown = lines.map((l) => (isExtra(l.id) ? { ...l, name: s.extras.find((e) => e.id === l.id)!.name } : l));
   const withNames = lines.map((l, i) => ({ ...l, name: shown[i].name }));
+  // what to look at again before buying: loose matches, sold out products, parts with no price
+  const checks = useMemo(() => buyChecks(shown.map((l): CheckItem => {
+    const f = found[l.id], h = f?.status === "done" ? f.hits[f.pick] : undefined;
+    return { name: l.name, match: h ? h.match : null, available: h ? h.available : true, priced: l.unit != null, included: l.source === "included" };
+  })), [shown, found]);
+  const flagged = (name: string) => checks.loose.includes(name) || checks.soldOut.includes(name);
+  const checkText = checkSummary(checks);
+  const nothingPriced = lines.every((l) => l.unit == null || l.source === "included");
   const file = safeName(name);
   const looking = Object.values(found).some((f) => f.status === "loading");
 
@@ -114,6 +124,10 @@ export default function PartsList({ R, name }: { R: BuildResult & Record<string,
         <label className="check"><input type="checkbox" checked={s.local} disabled={!s.online} onChange={(e) => { setFound({}); setS((p) => ({ ...p, local: e.target.checked })); }} /> Bangladesh shops first</label>
         <button type="button" onClick={() => { setFound({}); setTick((t) => t + 1); }} disabled={!s.online || looking}>{looking ? "Looking up…" : "Refresh prices"}</button>
       </div>
+      <BuildSummary label="Cost summary" metrics={[
+        { label: "Total", value: nothingPriced ? "no prices yet" : `${money(total)} ${s.currency}` },
+        { label: "Check before you buy", value: checkText || "nothing flagged", warn: !!checkText },
+      ]} />
       <div className="tablewrap">
         <table className="lib pl">
           <thead><tr><th>Part</th><th>Qty</th><th>Unit price</th><th>Total</th><th></th></tr></thead>
@@ -122,7 +136,7 @@ export default function PartsList({ R, name }: { R: BuildResult & Record<string,
               const ex = isExtra(l.id), f = found[l.id], h = f?.hits[f.pick];
               const mine = s.prices[l.id] != null;
               return (
-                <tr key={l.id}>
+                <tr key={l.id} className={!ex && flagged(l.name) ? "warn" : undefined}>
                   <td>
                     {ex ? <input aria-label="Part name" type="text" maxLength={60} value={l.name} placeholder="e.g. Camera, VTX, receiver" onChange={(e) => editExtra(l.id, { name: e.target.value })} /> : <><b>{l.name}</b><small className="spec">{l.spec}</small></>}
                     {!ex && s.online && f?.status === "loading" && <small className="spec">looking up a price…</small>}
@@ -146,6 +160,8 @@ export default function PartsList({ R, name }: { R: BuildResult & Record<string,
                             {f.hits.map((x, i) => <option key={i} value={i}>{x.country === "BD" ? "BD " : ""}{x.shop} · {x.title.slice(0, 50)} · {x.priceTo ?? x.price} {x.priceTo != null ? s.currency : x.currency}</option>)}
                           </select>)}
                       </small>)}
+                    {!ex && s.online && f?.status === "done" && h && (h.match === "loose" || !h.available) && (
+                      <small className="why">{[h.match === "loose" && "Closest match found, not the exact part: check the title and specs.", !h.available && "Sold out at this shop."].filter(Boolean).join(" ")}</small>)}
                   </td>
                   <td>{ex ? <input aria-label="Quantity" type="number" min={1} max={999} value={l.qty} style={{ width: 70 }} onChange={(e) => editExtra(l.id, { qty: Math.max(1, Math.min(999, Math.round(+e.target.value) || 1)) })} /> : l.qty}</td>
                   <td>
