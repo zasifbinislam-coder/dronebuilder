@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { summaryMetrics } from "./buildSummary";
+import { summaryMetrics, specRows } from "./buildSummary";
 import { compute } from "./engine";
 import { DEFAULT_INPUT, type BuildInput } from "./types";
 
@@ -16,5 +16,19 @@ describe("summaryMetrics", () => {
   it("states the weight in grams from the build result", () => {
     const r = R({ val: 32, N: 6 });
     expect(summaryMetrics(r)[0].value).toBe(`${Math.round(r.AUW)} g`);
+  });
+});
+
+describe("specRows", () => {
+  it("lists the twelve spec lines in order, with no NaN", () => {
+    const rows = specRows(R({ val: 32, N: 6 }));
+    expect(rows.map(([k]) => k)).toEqual(["Use", "Prop", "Motors", "Wheelbase", "Battery", "ESC", "Flight controller", "Firmware", "Weight", "Thrust-to-weight", "Hover", "Flight time (hover)"]);
+    for (const [, v] of rows) expect(v).not.toMatch(/NaN|undefined|Infinity/);
+  });
+  it("states motors and weight from the build result", () => {
+    const r = R({ val: 32, N: 6 });
+    const m = Object.fromEntries(specRows(r));
+    expect(m["Motors"]).toBe(`6 x ${r.stat}, ${r.kv} KV`);
+    expect(m["Weight"]).toBe(`${Math.round(r.AUW)} g`);
   });
 });

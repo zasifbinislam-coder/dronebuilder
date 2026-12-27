@@ -288,3 +288,19 @@ table.pl small.why{color:var(--warn-text);font-size:12.5px;margin-top:4px}
   table.pl tfoot td{display:block;border:0}
 }
 @media (max-width:700px){table.pl button,table.pl select,table.pl input{min-height:44px}}
+
+/* title block under the drawing: only where the screen is wide and tall enough for the sticky drawing plus this */
+.titleblock{display:none;margin:12px 0 0;border:1.5px solid var(--ink);background:var(--paper)}
+.titleblock div{display:grid;grid-template-columns:minmax(120px,36%) 1fr;border-bottom:1px solid var(--rule)}
+.titleblock div:last-child{border-bottom:0}
+.titleblock dt,.titleblock dd{margin:0;padding:3px 10px;font-size:12.5px}
+.titleblock dt{color:var(--mute);border-right:1px solid var(--rule)}
+.titleblock dd{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+@media (min-width:901px) and (min-height:900px){.titleblock{display:block}}
+@media print{.titleblock{display:none!important}}
+#tune details>summary{position:relative;cursor:pointer;list-style:none;padding-right:64px}
+#tune details>summary::-webkit-details-marker{display:none}
+#tune details>summary h2{margin:0 0 4px}
+#tune details>summary .hint{margin:0}
+#tune details>summary::after{content:"Show";position:absolute;right:0;top:0;font-weight:600;text-decoration:underline}
+#tune details[open]>summary::after{content:"Hide"}

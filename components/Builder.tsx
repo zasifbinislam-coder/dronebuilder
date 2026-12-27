@@ -12,6 +12,7 @@ import { useMotors } from "./useMotors";
 import PartsPanel from "./PartsPanel";
 import PartsList from "./PartsList";
 import BuildSummary from "./BuildSummary";
+import TitleBlock from "./TitleBlock";
 import { summaryMetrics } from "@/lib/buildSummary";
 
 type Section = "frame" | "motors" | "power" | "brain" | "tune";
@@ -153,6 +154,7 @@ export default function Builder() {
       <div className="builder-grid">
       <div className="stage"><svg ref={svgRef} viewBox="0 0 1000 640" role="img" aria-label={`${R.N}-motor drone with ${D} inch props`} />
         {compact && <p className="legend" aria-hidden="true">1 Frame · 2 Motor · 3 Prop · 4 ESC · 5 Controller · 6 Battery</p>}
+        <TitleBlock R={R} />
         <nav className="jump" aria-label="Jump to section">
           {SECTIONS.map((s) => <a key={s.id} href={`#${s.id}`}>{s.step}. {s.title.split(" ")[0]}</a>)}
         </nav></div>
@@ -268,10 +270,12 @@ export default function Builder() {
         </section>
 
         <section id="tune" className={`panel${isPick("tune") ? " on" : ""}`}>
-          <div className="step">Step 5</div><h2>Tune</h2>
-          <p className="note" style={{ marginTop: 4 }}>{R.fwNote}</p>
-          <pre className="cli" tabIndex={0}>{R.flight}</pre>
-          <button className="copy" type="button" onClick={() => navigator.clipboard?.writeText(String(R.flight))}>Copy</button>
+          <details>
+            <summary><div className="step">Step 5</div><h2>Tune</h2><p className="hint">Starting settings for your flight controller. Open when the drone is built.</p></summary>
+            <p className="note" style={{ marginTop: 4 }}>{R.fwNote}</p>
+            <pre className="cli" tabIndex={0}>{R.flight}</pre>
+            <button className="copy" type="button" onClick={() => navigator.clipboard?.writeText(String(R.flight))}>Copy</button>
+          </details>
         </section>
 
         <p className="note">Every size, KV and current figure is an estimate from published manufacturer pairings and builder rules, not a measurement of your parts. Heavy-lift PID values are starting points: run AutoTune and check your motor&apos;s own thrust table before the first flight.</p>
