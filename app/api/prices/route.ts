@@ -67,7 +67,7 @@ export async function GET(req: Request) {
 
   const [lists, rates] = await Promise.all([Promise.all(SHOPS.map((s) => searchShop(s, q, part))), getRates()]);
   // the stored catalog (many more shops and heavy-lift parts) joins the live shop answers; duplicates by link are dropped
-  const seen = new Set<string>(), all = [...lists.flat(), ...fromCatalog((await getCategory(part)).rows, SHOP_NAMES, part, q)].filter((c) => !seen.has(c.url) && seen.add(c.url));
+  const seen = new Set<string>(), all = [...lists.flat(), ...fromCatalog((await getCategory(part === "wiremotor" ? "wire" : part)).rows, SHOP_NAMES, part, q)].filter((c) => !seen.has(c.url) && seen.add(c.url));
   const results = finish(all, to, rates, prefer).slice(0, 6);
   const data = { query: q, to, results, fetchedAt: new Date().toISOString(), shops: SHOPS.map((s) => s.name) };
   // an empty answer is not cached long: a shop may have been down

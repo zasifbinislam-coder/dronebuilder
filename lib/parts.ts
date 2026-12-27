@@ -19,8 +19,9 @@ export function buildParts(R: R): PartLine[] {
     { id: "fc", name: "Flight controller", qty: 1, spec: String(R.fc) },
     { id: "battery", name: "Battery", qty: 1, spec: `${R.bat}, ${R.C}C or more` },
     { id: "connector", name: "Battery connector", qty: 1, spec: String(R.conn) },
-    { id: "wire", name: "Power wire", qty: 1, spec: `${R.awgB} AWG battery lead, ${R.awgM} AWG motor / arm` },
-    { id: "cap", name: "Capacitor", qty: 1, spec: `${R.capV} V low-ESR, ${R.capU} uF` },
+    { id: "wire", name: "Battery lead wire", qty: 1, spec: `${R.awgB} AWG, about 1 m red + 1 m black` },
+    { id: "wiremotor", name: "Motor / arm wire", qty: R.N, spec: `${R.awgM} AWG, one red + black pair per arm` },
+    { id: "cap", name: "Capacitor", qty: perMotorEsc ? R.N : 1, spec: `${R.capV} V low-ESR, ${R.capU} uF${perMotorEsc ? " (one per ESC)" : ""}` },
     { id: "pdb", name: "Power distribution / module", qty: 1, spec: String(R.pdb), ...(/none/i.test(String(R.pdb)) ? { included: "built into the ESC / AIO" } : {}) },
     { id: "bec", name: "BEC", qty: 1, spec: String(R.bec), included: "built into the FC / ESC / power module" },
   ];

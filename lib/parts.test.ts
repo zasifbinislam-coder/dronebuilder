@@ -8,7 +8,7 @@ const R = (o: Partial<BuildInput> = {}) => compute({ ...DEFAULT_INPUT, ...o }) a
 describe("buildParts", () => {
   it("lists every part with a sensible quantity and no junk", () => {
     const p = buildParts(R());
-    expect(p.map((x) => x.id)).toEqual(["frame", "motor", "prop", "esc", "fc", "battery", "connector", "wire", "cap", "pdb", "bec"]);
+    expect(p.map((x) => x.id)).toEqual(["frame", "motor", "prop", "esc", "fc", "battery", "connector", "wire", "wiremotor", "cap", "pdb", "bec"]);
     expect(p.find((x) => x.id === "motor")!.qty).toBe(4);
     expect(p.find((x) => x.id === "esc")!.qty).toBe(1);
     for (const x of p) { expect(x.spec).toBeTruthy(); expect(x.spec).not.toMatch(/NaN|undefined|\[object/); expect(x.qty).toBeGreaterThan(0); }
