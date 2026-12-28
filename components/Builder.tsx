@@ -14,6 +14,9 @@ import PartsList from "./PartsList";
 import BuildSummary from "./BuildSummary";
 import TitleBlock from "./TitleBlock";
 import { summaryMetrics } from "@/lib/buildSummary";
+import { RULERS, fromPos, minorTicks, toPos } from "@/lib/ruler";
+import { awgMm, motorAngles, poseBetween, samePose, spinTarget, type Pose } from "@/lib/pose";
+import { reducedMotion } from "@/lib/tween";
 
 type Section = "frame" | "motors" | "power" | "brain" | "tune";
 const SECTIONS: { id: Section; step: string; title: string; part: string }[] = [
@@ -53,12 +56,8 @@ const CHIPS: { id: Mode; label: string; unit: string; step: number; min: number;
   { id: "weight", label: "Weight", unit: "g", step: 5, min: 10, max: 120000 },
   { id: "cells", label: "Cells", unit: "S", step: 1, min: 1, max: 24 },
 ];
-// log ruler, 31 mm .. 40"
-const MIN_IN = 31 / MM, MAX_IN = 40;
-const lo = Math.log(MIN_IN), hi = Math.log(MAX_IN);
-const inToPos = (i: number) => Math.round(((Math.log(Math.min(MAX_IN, Math.max(MIN_IN, i))) - lo) / (hi - lo)) * 1000);
-const posToIn = (p: number) => Math.round(Math.exp(lo + ((hi - lo) * p) / 1000) * 10) / 10;
-const TICKS: [number, string][] = [[31 / MM, "31 mm"], [2, '2"'], [3, '3"'], [5, '5"'], [7, '7"'], [10, '10"'], [15, '15"'], [32, '32"']];
+/** How long the drawing takes to settle on a new build. */
+const SETTLE_MS = 700;
 
 export default function Builder() {
   const [input, setInput] = useState<BuildInput>(DEFAULT_INPUT);
@@ -89,8 +88,15 @@ export default function Builder() {
 
   const R = useMemo(() => compute(input) as unknown as BuildResult & Record<string, any>, [input]);
   const [past, setPast] = useState<BuildInput[]>([]);
-  const set = (p: Partial<BuildInput>) => { setPast((h) => [...h.slice(-49), input]); setInput({ ...input, ...p }); };
-  const undo = () => setPast((h) => { if (!h.length) return h; setInput(h[h.length - 1]); return h.slice(0, -1); });
+  const lastEdit = useRef({ key: "", at: 0 });
+  const set = (p: Partial<BuildInput>) => {
+    // dragging the ruler or typing a number is one step for Undo, not one per pixel
+    const key = Object.keys(p).join(), now = Date.now(), same = key === "val" && lastEdit.current.key === key && now - lastEdit.current.at < 800;
+    lastEdit.current = { key, at: now };
+    if (!same) setPast((h) => [...h.slice(-49), input]);
+    setInput({ ...input, ...p });
+  };
+  const undo = () => { lastEdit.current.key = ""; setPast((h) => { if (!h.length) return h; setInput(h[h.length - 1]); return h.slice(0, -1); }); };
   const reset = () => set({ ...DEFAULT_INPUT });
   const user = useUser();
   const feed = useMotors();
@@ -110,6 +116,9 @@ export default function Builder() {
   const copyLink = async () => { await navigator.clipboard?.writeText(window.location.href); setNote("Link copied."); };
   const title = saveName.trim() || `${D_LABEL(R)}`;
   const chip = CHIPS.find((c) => c.id === input.mode)!;
+  const ruler = RULERS[input.mode];
+  const [startOpen, setStartOpen] = useState(false);
+  useEffect(() => { if (input.mode !== "prop") setStartOpen(true); }, [input.mode]);
   /** Switching the known value keeps the current build: seed the new field with what the engine currently shows. */
   const switchMode = (m: Mode) => {
     if (m === input.mode) return;
@@ -130,11 +139,12 @@ export default function Builder() {
 
   const highlight = picked ?? SECTIONS.find((s) => s.id === active)!.part;
 
+  const pose = useRef<Pose | null>(null);
   useEffect(() => {
     if (!svgRef.current) return;
-    const D = R.D as number, ah = (R.ah as number) * 1000;
-    drawDrone(svgRef.current, {
-      propMm: D * MM, wbMm: R.W as number, n: R.N as number, sel: highlight, compact,
+    const svg = svgRef.current, D = R.D as number, from = pose.current;
+    const draw = (p: Pose) => { pose.current = p; drawDrone(svg, {
+      ...p, n: R.N as number, sel: highlight, compact,
       onPick: (id) => { setPicked(id); if (id) document.getElementById(PART_TO_SECTION[id])?.scrollIntoView({ block: "center" }); },
       labels: {
         frame: [`${R.N} arms`, `wheelbase ~${Math.round(R.W as number)} mm`],
@@ -144,8 +154,20 @@ export default function Builder() {
         fc: [cut(String(R.fc).split(",")[0]), `firmware: ${R.fwName}`],
         battery: [cut(String(R.bat)), `${R.C}C or more`],
       },
-    });
-  }, [R, highlight, compact]);
+    }); };
+    const to: Pose = { propMm: D * MM, wbMm: R.W as number, angles: motorAngles(R.N as number), cells: R.S as number, leadMm: awgMm(R.awgB), spin: 0 };
+    // the first drawing and a change of highlight just appear; a changed drone moves from the old one to the new one
+    if (!from || !ready || reducedMotion() || (from.spin === 0 && samePose(from, to))) { draw(to); return; }
+    const end = { ...to, spin: spinTarget(from.spin) }, t0 = performance.now();
+    let id = 0;
+    const step = (now: number) => {
+      const t = Math.min(1, Math.max(0, now - t0) / SETTLE_MS);
+      draw(t < 1 ? poseBetween(from, end, t) : to);
+      if (t < 1) id = requestAnimationFrame(step);
+    };
+    step(t0);
+    return () => cancelAnimationFrame(id);
+  }, [R, highlight, compact, ready]);
 
   const D = R.D as number;
   const isPick = (id: Section) => active === id;
@@ -162,17 +184,25 @@ export default function Builder() {
       <div className="col">
         <BuildSummary metrics={summaryMetrics(R)} label="Build summary" />
         <section className="panel" aria-label="Inputs">
-          <label id="knowl">I know my</label>
-          <div className="chips" role="group" aria-labelledby="knowl">
-            {CHIPS.map((c) => (
-              <button key={c.id} type="button" aria-pressed={input.mode === c.id} onClick={() => switchMode(c.id)}>
-                {input.mode === c.id ? <PinIcon /> : null}{c.label}
-              </button>))}
+          <div className="size">
+            <label htmlFor="val">{chip.label}</label>
+            <div className="big"><input id="val" type="number" min={chip.min} max={chip.max} step={chip.step} value={Number.isFinite(input.val) ? input.val : ""}
+              aria-describedby="valunit" onChange={(e) => { const v = parseFloat(e.target.value); if (v > 0) set({ val: v }); }} />
+              <span id="valunit">{chip.unit}</span></div>
+            <input className="ruler" type="range" min={0} max={1000} step={1} value={toPos(ruler, input.val)}
+              aria-label={`${chip.label} ruler`} aria-valuetext={`${input.val} ${chip.unit}`}
+              onChange={(e) => set({ val: fromPos(ruler, +e.target.value) })}
+              onKeyDown={(e) => {
+                // one arrow press is one real step, not a thousandth of the ruler
+                const d = ({ ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 } as Record<string, number>)[e.key];
+                if (!d) return;
+                e.preventDefault();
+                set({ val: Math.min(chip.max, Math.max(chip.min, Number((input.val + d * chip.step).toFixed(2)))) });
+              }} />
+            <div className="marks" aria-hidden="true">{minorTicks(ruler).map((v) => <i key={v} style={{ left: `${toPos(ruler, v) / 10}%` }} />)}</div>
+            <div className="ticks" aria-hidden="true">{ruler.ticks.map(([v, l]) => <span key={l} style={{ left: `${toPos(ruler, v) / 10}%` }}>{l}</span>)}</div>
           </div>
-          <div className="controls" style={{ marginTop: 12 }}>
-            <div><label htmlFor="val">{chip.label} ({chip.unit})</label>
-              <input id="val" type="number" min={chip.min} max={chip.max} step={chip.step} value={Number.isFinite(input.val) ? input.val : ""}
-                onChange={(e) => { const v = parseFloat(e.target.value); if (v > 0) set({ val: v }); }} /></div>
+          <div className="controls">
             {input.mode === "kv" && (
               <div><label htmlFor="cells">Cells (S)</label>
                 <select id="cells" value={R.S as number} onChange={(e) => set({ S: +e.target.value })}>
@@ -187,13 +217,16 @@ export default function Builder() {
                 {(R.av as string[]).map((r) => <option key={r} value={r}>{(RN as Record<string, string>)[r]}</option>)}
               </select></div>
           </div>
-          {input.mode === "prop" && (
-            <div style={{ marginTop: 12 }}>
-              <label htmlFor="ruler">Prop size</label>
-              <input id="ruler" className="ruler" type="range" min={0} max={1000} step={1} value={inToPos(input.val)}
-                aria-valuetext={`${input.val} inches`} onChange={(e) => set({ val: posToIn(+e.target.value) })} />
-              <div className="ticks" aria-hidden="true">{TICKS.map(([i, l]) => <span key={l} style={{ left: `${inToPos(i) / 10}%` }}>{l}</span>)}</div>
-            </div>)}
+          <details className="fold small" open={startOpen} onToggle={(e) => setStartOpen(e.currentTarget.open)}>
+            <summary>Start from something else <span className="hint">(now: {chip.label})</span></summary>
+            <p id="knowl" className="hint" style={{ margin: "8px 0 6px" }}>I know my</p>
+            <div className="chips" role="group" aria-labelledby="knowl">
+              {CHIPS.map((c) => (
+                <button key={c.id} type="button" aria-pressed={input.mode === c.id} onClick={() => switchMode(c.id)}>
+                  {input.mode === c.id ? <PinIcon /> : null}{c.label}
+                </button>))}
+            </div>
+          </details>
           {(R.w as string[]).map((w) => <div key={w} className="warn">{w}</div>)}
           {input.mode !== "prop" && R.po && (
             <div className="controls" style={{ marginTop: 12 }}>
@@ -270,7 +303,7 @@ export default function Builder() {
         </section>
 
         <section id="tune" className={`panel${isPick("tune") ? " on" : ""}`}>
-          <details>
+          <details className="fold">
             <summary><div className="step">Step 5</div><h2>Tune</h2><p className="hint">Starting settings for your flight controller. Open when the drone is built.</p></summary>
             <p className="note" style={{ marginTop: 4 }}>{R.fwNote}</p>
             <pre className="cli" tabIndex={0}>{R.flight}</pre>

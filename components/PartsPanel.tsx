@@ -33,10 +33,16 @@ export default function PartsPanel({ input, R, set, motors }: { input: BuildInpu
   const pin = pinned(input);
   const near = useMemo(() => motors.filter((m) => Math.abs(Math.log(m.d / (R.D as number))) <= 0.35).sort((a, b) => (Number(b.S === R.S) - Number(a.S === R.S)) || Math.abs(Math.log(a.d / R.D)) - Math.abs(Math.log(b.d / R.D))), [motors, R.D, R.S]);
   const refs = useMemo(() => mref(R.D as number, R.S as number, motors), [motors, R.D, R.S]);
+  // the fields stay folded; the summary line says how many you set
+  const changed = [input.kvOv, input.S, input.mahOv, input.escOv, input.mg, input.ir, input.auw, input.ft].filter((v) => v > 0).length;
 
   return (
     <section id="parts" className="panel" aria-label="Edit parts">
-      <div className="step">Your parts</div><h2>Edit any part</h2>
+      <details className="fold">
+      <summary>
+        <div className="step">Your parts</div><h2>Edit any part</h2>
+        <p className="hint">{changed > 0 ? <b className="set-count">{changed} value{changed > 1 ? "s" : ""} set by you</b> : "Everything is chosen automatically."} Open to change the motor, battery, ESC or weight.</p>
+      </summary>
       <p className="note" style={{ marginTop: 0 }}>Leave a field empty to let the calculator choose it. Anything you type is kept, and the rest adjusts around it.</p>
 
       <div className="grid2">
@@ -65,6 +71,7 @@ export default function PartsPanel({ input, R, set, motors }: { input: BuildInpu
       </div>
       <datalist id="kvs">{(R.kvs as number[]).map((k) => <option key={k} value={k} />)}</datalist>
       <datalist id="escs">{ESCS.map((e: number) => <option key={e} value={e} />)}</datalist>
+      </details>
 
       <h3 className="sub">Do these parts work together?</h3>
       {issues.length === 0 ? <p className="okline">Yes. No problems found between the motor, ESC, battery and frame.</p> : (

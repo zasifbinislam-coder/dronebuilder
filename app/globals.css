@@ -2,7 +2,7 @@
 @media (prefers-color-scheme:dark){:root{--paper:#17181a;--ink:#e8e6df;--rule:#2a2b2e;--mute:#8d8c86;--warn-text:#ff6b63}}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--font-sans),system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;
 background-image:linear-gradient(var(--rule) 1px,transparent 1px),linear-gradient(90deg,var(--rule) 1px,transparent 1px);background-size:8px 8px}
 .builder{max-width:1400px;margin:0 auto;padding:16px}
 .builder-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px}
@@ -49,12 +49,24 @@ button.copy{font:inherit;font-weight:600;padding:6px 12px;border:1.5px solid var
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{font:inherit;font-weight:600;padding:8px 14px;border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer;min-height:40px;display:inline-flex;align-items:center;gap:6px}
 .chips button[aria-pressed=true]{background:var(--accent);color:#1a1b1d}
-.ruler{width:100%;accent-color:var(--ink);min-height:32px;padding:0;border:0}
-.ticks{position:relative;height:28px;font-size:12px;color:var(--mute)}
+.size{--thumb:18px;margin-bottom:16px}
+.size .big{display:flex;align-items:baseline;gap:8px}
+.size .big input{width:6.2ch;max-width:100%;padding:0 4px 0 0;border:0;border-bottom:3px solid var(--accent);background:none;font-size:48px;font-weight:700;line-height:1.1;letter-spacing:-.02em;-moz-appearance:textfield;appearance:textfield}
+.size .big input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.size .big span{font-size:18px;color:var(--mute)}
+.ruler{display:block;width:100%;height:32px;min-height:0;margin:8px 0 0;padding:0;border:0;-webkit-appearance:none;appearance:none;background:transparent;cursor:grab;touch-action:pan-y}
+.ruler:active{cursor:grabbing}
+.ruler::-webkit-slider-runnable-track{height:3px;background:var(--ink)}
+.ruler::-moz-range-track{height:3px;background:var(--ink)}
+.ruler::-webkit-slider-thumb{-webkit-appearance:none;width:var(--thumb);height:28px;margin-top:-13px;border-radius:0;background:var(--accent);border:2px solid var(--ink)}
+.ruler::-moz-range-thumb{box-sizing:border-box;width:var(--thumb);height:28px;border-radius:0;background:var(--accent);border:2px solid var(--ink)}
+/* the thumb's centre stops half a thumb from each end, so the marks do too */
+.marks,.ticks{position:relative;margin:0 calc(var(--thumb) / 2)}
+.marks{height:6px;margin-top:-6px}
+.marks i{position:absolute;top:0;width:1px;height:6px;background:var(--mute)}
+.ticks{height:28px;margin-top:-6px;font-size:12px;color:var(--mute)}
 .ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
-.ticks span:first-child{transform:none}
-.ticks span::before{content:"";display:block;width:1.5px;height:6px;background:var(--ink);margin:0 auto 2px}
-.ticks span:first-child::before{margin:0}
+.ticks span::before{content:"";display:block;width:1.5px;height:10px;background:var(--ink);margin:0 auto 2px}
 .pin{display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding:0 6px;background:var(--accent);color:#1a1b1d;font-size:12px;font-weight:700;vertical-align:middle}
 .why{margin-left:8px;font-size:12px;color:var(--mute);border-bottom:1px dotted var(--mute);cursor:help;vertical-align:middle}
 
@@ -212,12 +224,11 @@ label.check input{width:18px;height:18px;min-height:0}
   .jump a{flex:0 0 auto;min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border:1.5px solid var(--ink);color:var(--ink);font-weight:600;text-decoration:none}
   .jump a:active{background:var(--accent);color:#1a1b1d}
   .panel[id]{scroll-margin-top:calc(34vh + 76px)}
-  .ruler{height:48px;-webkit-appearance:none;appearance:none;background:transparent}
-  .ruler::-webkit-slider-runnable-track{height:4px;background:var(--ink)}
-  .ruler::-moz-range-track{height:4px;background:var(--ink)}
-  .ruler::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-12px;border-radius:0;background:var(--ink);border:3px solid var(--accent)}
-  .ruler::-moz-range-thumb{width:22px;height:22px;border-radius:0;background:var(--ink);border:3px solid var(--accent)}
-  .ticks{height:32px}
+  .size{--thumb:28px}
+  .ruler{height:48px}
+  .ruler::-webkit-slider-thumb{height:32px;margin-top:-15px}
+  .ruler::-moz-range-thumb{height:32px}
+  .marks{margin-top:-14px}
 }
 @media (max-width:700px){
   .actions input[type=text]{flex:1 0 100%}
@@ -264,13 +275,14 @@ label.check input{width:18px;height:18px;min-height:0}
 .strip div{min-width:0}
 .strip dt{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
 .strip dd{margin:0;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.strip .warn{margin-top:0;padding:0 0 0 12px}
 .strip .warn dd{color:var(--warn-text)}
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .builder>#list{margin-top:24px}
 @media print{.col>.strip{display:none}}
 
 table.pl tbody tr.warn td:first-child{box-shadow:inset 4px 0 0 var(--warn);padding-left:12px}
-table.pl small.why{color:var(--warn-text);font-size:12.5px;margin-top:4px}
+table.pl small.why{margin-left:0;border-bottom:0;cursor:auto;color:var(--warn-text);font-size:12.5px;margin-top:4px}
 .panel#list .strip{margin-top:12px}
 /* phones: each part is a card, the numbers sit in one row under the name */
 @media (max-width:700px){
@@ -298,9 +310,39 @@ table.pl small.why{color:var(--warn-text);font-size:12.5px;margin-top:4px}
 .titleblock dd{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 @media (min-width:901px) and (min-height:900px){.titleblock{display:block}}
 @media print{.titleblock{display:none!important}}
-#tune details>summary{position:relative;cursor:pointer;list-style:none;padding-right:64px}
-#tune details>summary::-webkit-details-marker{display:none}
-#tune details>summary h2{margin:0 0 4px}
-#tune details>summary .hint{margin:0}
-#tune details>summary::after{content:"Show";position:absolute;right:0;top:0;font-weight:600;text-decoration:underline}
-#tune details[open]>summary::after{content:"Hide"}
+/* a panel, or part of one, that opens on demand */
+.fold>summary{position:relative;cursor:pointer;list-style:none;padding-right:64px}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary h2{margin:0 0 4px}
+.fold>summary .hint{margin:0}
+.fold>summary::after{content:"Show";position:absolute;right:0;top:0;font-weight:600;text-decoration:underline}
+.fold[open]>summary::after{content:"Hide"}
+.fold.small{margin-top:16px;padding-top:12px;border-top:1px solid var(--rule)}
+.fold.small>summary{font-weight:600;font-size:14px}
+.fold.small>summary::after{top:auto}
+.fold>.grid2{margin-top:12px}
+
+@supports (field-sizing:content){.size .big input{field-sizing:content;width:auto;min-width:2ch}}
+.set-count{padding:0 6px;background:var(--accent);color:#1a1b1d}
+table.sg button,.panel#list .controls button{font:inherit;font-weight:600;padding:4px 10px;border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer;min-height:32px}
+table.sg button:hover,.panel#list .controls button:hover:enabled{background:var(--rule)}
+.brand{gap:4px}
+@media (max-width:480px){.nav{gap:0}.nav nav{gap:0 12px;font-size:14px}}
+@media (max-width:700px){table.sg button,.panel#list .controls button{min-height:44px}}
+
+/* states and motion: only in answer to something the person did */
+.seg button:hover,.chips button:hover,.actions button:hover:enabled,button.copy:hover,button.x:hover,.panel select:hover{background:var(--rule)}
+.seg button[aria-pressed=true]:hover,.chips button[aria-pressed=true]:hover,.actions button.primary:hover:enabled{background:var(--accent)}
+.actions button.primary:hover:enabled{text-decoration:underline}
+.actions button.primary{background:var(--accent);color:#1a1b1d}
+.actions button:disabled{opacity:.45;cursor:default}
+.seg button:active,.chips button:active,.actions button:active:enabled,button.copy:active,button.x:active{box-shadow:inset 0 0 0 2px var(--ink)}
+.fold>summary:hover::after{text-decoration-thickness:2px}
+@media (prefers-reduced-motion:no-preference){
+  .seg button,.chips button,.actions button,button.copy,button.x{transition:background-color .12s}
+  .panel{transition:box-shadow .2s}
+  .bar i{transition:width .45s cubic-bezier(.2,.8,.3,1)}
+  .fold{interpolate-size:allow-keywords}
+  .fold::details-content{block-size:0;overflow:clip;transition:block-size .25s ease-out,content-visibility .25s allow-discrete}
+  .fold[open]::details-content{block-size:auto}
+}

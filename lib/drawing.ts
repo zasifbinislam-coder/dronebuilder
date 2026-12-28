@@ -11,6 +11,14 @@ export interface DrawOpts {
   mini?: boolean;
   /** small screens: numbered badges on the parts instead of stickers, cropped to the drone */
   compact?: boolean;
+  /** one angle per motor (radians) while arms are moving; evenly spaced when left out */
+  angles?: number[];
+  /** blade rotation in degrees, for the moment after a change */
+  spin?: number;
+  /** battery cells to draw; two plain straps when left out */
+  cells?: number;
+  /** battery lead diameter, drawn to scale */
+  leadMm?: number;
 }
 export const MM = 25.4;
 const NS="http://www.w3.org/2000/svg";
@@ -23,13 +31,13 @@ const f1=(v:number)=>(Math.round(v*10)/10).toString();
 function fmtMm(mm:number){return mm>=1000?f1(mm/1000)+" m":Math.round(mm)+" mm"}
 
 // ---- geometry (all in mm, drone centred on 0,0, front = up)
-function geometry(n:number, prop:number, wbMm?:number){
+function geometry(n:number, prop:number, wbMm?:number, angles?:number[]){
   const gap=1.2;                                   // prop-to-prop clearance factor
   const wb=wbMm&&wbMm>0?wbMm:prop*gap/Math.sin(Math.PI/n);           // motor-to-motor across the diagonal
   const R=wb/2;
   const motors=[];
-  for(let i=0;i<n;i++){
-    const a=(-90+180/n+i*360/n)*Math.PI/180;
+  for(let i=0;i<(angles?angles.length:n);i++){
+    const a=angles?angles[i]:(-90+180/n+i*360/n)*Math.PI/180;
     motors.push({x:R*Math.cos(a),y:R*Math.sin(a),cw:i%2===0,a});
   }
   return {n,prop,wb,R,motors,
@@ -50,8 +58,10 @@ function banana(g:Element,s:number,cx:number,cy:number){
 // ---- main draw
 export function drawDrone(svgEl: SVGSVGElement, o: DrawOpts){
   svg=svgEl;
+  // the drawing is rebuilt on every change: put keyboard focus back on the part that had it
+  const act=document.activeElement, focused=act&&svg.contains(act)?act.getAttribute("aria-label"):null;
   while(svg.firstChild)svg.removeChild(svg.firstChild);
-  const g=geometry(o.n,o.propMm,o.wbMm);
+  const g=geometry(o.n,o.propMm,o.wbMm,o.angles);
   const state={sel:o.sel};
   const CX=330, CY=330, FIT=470;                   // drone circle fits FIT px
   const s=FIT/(g.wb+g.prop);                       // px per mm
@@ -88,7 +98,7 @@ export function drawDrone(svgEl: SVGSVGElement, o: DrawOpts){
     el("circle",{cx,cy,r,fill:sel("prop")?"rgba(255,212,0,.35)":"none",stroke:"var(--ink)","stroke-width":1,"stroke-dasharray":"6 4"},grp);
     [0,180].forEach(rot=>{
       el("path",{d:`M ${cx} ${cy} C ${cx+r*0.25} ${cy-r*0.14} ${cx+r*0.8} ${cy-r*0.16} ${cx+r} ${cy-r*0.04} C ${cx+r*0.8} ${cy+r*0.1} ${cx+r*0.3} ${cy+r*0.1} ${cx} ${cy} Z`,
-        fill:"none",stroke:"var(--ink)","stroke-width":1.5,transform:`rotate(${rot} ${cx} ${cy})`},grp);
+        fill:"none",stroke:"var(--ink)","stroke-width":1.5,transform:`rotate(${rot+(m.cw?1:-1)*(o.spin||0)} ${cx} ${cy})`},grp);
     });
   });
 
@@ -106,9 +116,12 @@ export function drawDrone(svgEl: SVGSVGElement, o: DrawOpts){
   // mounting holes
   [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>el("circle",{cx:X(0)+a*fcS*0.38,cy:Y(-g.wb*0.04)+b*fcS*0.38,r:Math.max(fcS*0.04,1),fill:"none",stroke:"var(--ink)","stroke-width":1},layer.stack));
   const bw=g.wb*0.14*s, bl=g.wb*0.36*s, by=Y(g.wb*0.1);
+  // battery leads, to scale but never too thin to see
+  if(o.leadMm){const lw=Math.max(o.leadMm*s,1.5), top=Y(-g.wb*0.04)+fcS/2;
+    [-1,1].forEach(k=>el("line",{x1:X(0)+k*bw*0.28,y1:top,x2:X(0)+k*bw*0.28,y2:by,stroke:"var(--ink)","stroke-width":lw},layer.battery));}
   const bat=el("rect",{x:X(0)-bw/2,y:by,width:bw,height:bl,rx:2,fill:sel("battery")?"var(--accent)":"var(--paper)",stroke:"var(--ink)","stroke-width":1.5},layer.battery);
-  el("line",{x1:X(0)-bw/2,y1:by+bl*0.3,x2:X(0)+bw/2,y2:by+bl*0.3,stroke:"var(--ink)","stroke-width":1},layer.battery);
-  el("line",{x1:X(0)-bw/2,y1:by+bl*0.7,x2:X(0)+bw/2,y2:by+bl*0.7,stroke:"var(--ink)","stroke-width":1},layer.battery);
+  const cuts=o.cells?Array.from({length:Math.max(0,Math.ceil(o.cells)-1)},(_,i)=>(i+1)/o.cells):[0.3,0.7];
+  cuts.forEach(k=>el("line",{x1:X(0)-bw/2,y1:by+bl*k,x2:X(0)+bw/2,y2:by+bl*k,stroke:"var(--ink)","stroke-width":1},layer.battery));
 
   // dimension lines: wheelbase (across two opposite-ish motors) and prop diameter
   const dimStyle={stroke:"var(--ink)","stroke-width":1,fill:"none"};
@@ -127,7 +140,7 @@ export function drawDrone(svgEl: SVGSVGElement, o: DrawOpts){
     let deg=ang*180/Math.PI;if(deg>90||deg<-90)deg+=180;t.setAttribute("transform",`rotate(${deg} ${mx} ${my})`);
   }
   // wheelbase across the diagonal: motor 0 to motor n/2
-  const m0=g.motors[0], m1=g.motors[g.n/2];
+  const m0=g.motors[0], m1=g.motors[g.motors.length/2];
   dim(X(m0.x),Y(m0.y),X(m1.x),Y(m1.y),"wheelbase "+fmtMm(g.wb),0,layer.dims,0.22);
   // prop diameter below the lowest-left motor
   const pm=g.motors.reduce((a,b)=>b.y>a.y?b:a);
@@ -194,6 +207,7 @@ export function drawDrone(svgEl: SVGSVGElement, o: DrawOpts){
   if(o.mini){svg.querySelectorAll(".tb,.part,.sb").forEach(n=>n.remove());svg.setAttribute("viewBox","70 90 520 470")}
   else if(o.compact){svg.querySelectorAll(".tb").forEach(n=>n.remove());svg.setAttribute("viewBox","70 90 520 470")}
   else svg.setAttribute("viewBox","0 0 1000 640")
+  if(focused)[...svg.querySelectorAll(".part")].find(n=>n.getAttribute("aria-label")===focused)?.focus({preventScroll:true});
   svg.setAttribute("aria-description",`${g.n} motor drone, ${f1(g.prop/MM)} inch props, wheelbase ${fmtMm(g.wb)}`);
 }
 
