@@ -12,19 +12,18 @@ import { useMotors } from "./useMotors";
 import PartsPanel from "./PartsPanel";
 import PartsList from "./PartsList";
 import BuildSummary from "./BuildSummary";
-import TitleBlock from "./TitleBlock";
 import { summaryMetrics } from "@/lib/buildSummary";
 import { RULERS, fromPos, minorTicks, toPos } from "@/lib/ruler";
 import { awgMm, motorAngles, poseBetween, samePose, spinTarget, type Pose } from "@/lib/pose";
 import { reducedMotion } from "@/lib/tween";
 
 type Section = "frame" | "motors" | "power" | "brain" | "tune";
-const SECTIONS: { id: Section; step: string; title: string; part: string }[] = [
-  { id: "frame", step: "1", title: "Frame", part: "frame" },
-  { id: "motors", step: "2", title: "Motors and props", part: "motor" },
-  { id: "power", step: "3", title: "Power", part: "battery" },
-  { id: "brain", step: "4", title: "Flight controller and firmware", part: "fc" },
-  { id: "tune", step: "5", title: "Tune", part: "fc" },
+const SECTIONS: { id: Section; title: string; part: string }[] = [
+  { id: "frame", title: "Frame", part: "frame" },
+  { id: "motors", title: "Motors", part: "motor" },
+  { id: "power", title: "Power", part: "battery" },
+  { id: "brain", title: "Controller", part: "fc" },
+  { id: "tune", title: "Tune", part: "fc" },
 ];
 const PART_TO_SECTION: Record<string, Section> = { frame: "frame", motor: "motors", prop: "motors", esc: "power", battery: "power", fc: "brain" };
 
@@ -126,17 +125,6 @@ export default function Builder() {
     set({ mode: m, val: cur[m], S: m === "kv" ? (R.S as number) : input.S });
   };
 
-  // which section is in view
-  useEffect(() => {
-    const els = SECTIONS.map((s) => document.getElementById(s.id)!).filter(Boolean);
-    const io = new IntersectionObserver((es) => {
-      const vis = es.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-      if (vis) { setActive(vis.target.id as Section); setPicked(null); }
-    }, { rootMargin: "-30% 0px -55% 0px" });
-    els.forEach((e) => io.observe(e));
-    return () => io.disconnect();
-  }, []);
-
   const highlight = picked ?? SECTIONS.find((s) => s.id === active)!.part;
 
   const pose = useRef<Pose | null>(null);
@@ -144,8 +132,8 @@ export default function Builder() {
     if (!svgRef.current) return;
     const svg = svgRef.current, D = R.D as number, from = pose.current;
     const draw = (p: Pose) => { pose.current = p; drawDrone(svg, {
-      ...p, n: R.N as number, sel: highlight, compact,
-      onPick: (id) => { setPicked(id); if (id) document.getElementById(PART_TO_SECTION[id])?.scrollIntoView({ block: "center" }); },
+      ...p, n: R.N as number, sel: highlight, compact, wide: !compact,
+      onPick: (id) => { setPicked(id); if (id) { setActive(PART_TO_SECTION[id]); document.getElementById("tabs")?.scrollIntoView({ block: "nearest" }); } },
       labels: {
         frame: [`${R.N} arms`, `wheelbase ~${Math.round(R.W as number)} mm`],
         motor: [cut(`${R.stat} · ${kf(R.kv as number)} KV`), `peak ${r1(R.Imax)} A each`],
@@ -170,39 +158,32 @@ export default function Builder() {
   }, [R, highlight, compact, ready]);
 
   const D = R.D as number;
-  const isPick = (id: Section) => active === id;
+  /** What each tab holds right now, so the tabs themselves show the build. */
+  const tabValue: Record<Section, string> = {
+    frame: `${Math.round(R.W as number)} mm`, motors: `${R.N} x ${kf(R.kv as number)} KV`, power: `${R.S}S, ${R.esc} A`, brain: String(R.fwName), tune: "Settings",
+  };
+  const go = (id: Section) => { setActive(id); setPicked(null); };
+  const onTabKey = (e: React.KeyboardEvent) => {
+    const i = SECTIONS.findIndex((s) => s.id === active), last = SECTIONS.length - 1;
+    const to = ({ ArrowRight: i === last ? 0 : i + 1, ArrowLeft: i ? i - 1 : last, Home: 0, End: last } as Record<string, number>)[e.key];
+    if (to === undefined) return;
+    e.preventDefault(); go(SECTIONS[to].id); document.getElementById(`tab-${SECTIONS[to].id}`)?.focus();
+  };
   return (
     <main id="main" className="builder">
-      <div className="builder-grid">
-      <div className="stage"><svg ref={svgRef} viewBox="0 0 1000 640" role="img" aria-label={`${R.N}-motor drone with ${D} inch props`} />
-        {compact && <p className="legend" aria-hidden="true">1 Frame · 2 Motor · 3 Prop · 4 ESC · 5 Controller · 6 Battery</p>}
-        <TitleBlock R={R} />
-        <nav className="jump" aria-label="Jump to section">
-          {SECTIONS.map((s) => <a key={s.id} href={`#${s.id}`}>{s.step}. {s.title.split(" ")[0]}</a>)}
-        </nav></div>
-
-      <div className="col">
-        <BuildSummary metrics={summaryMetrics(R)} label="Build summary" />
-        <section className="panel" aria-label="Inputs">
+      <section className="hero" aria-label="Size and drawing">
+        <div className="hero-in">
           <div className="size">
+            <h1>{D_LABEL(R)}</h1>
             <label htmlFor="val">{chip.label}</label>
-            <div className="big"><input id="val" type="number" min={chip.min} max={chip.max} step={chip.step} value={Number.isFinite(input.val) ? input.val : ""}
+            <div className="big" data-len={Math.min(6, Math.max(3, String(input.val).length))}><input id="val" type="number" min={chip.min} max={chip.max} step={chip.step} value={Number.isFinite(input.val) ? input.val : ""}
               aria-describedby="valunit" onChange={(e) => { const v = parseFloat(e.target.value); if (v > 0) set({ val: v }); }} />
               <span id="valunit">{chip.unit}</span></div>
-            <input className="ruler" type="range" min={0} max={1000} step={1} value={toPos(ruler, input.val)}
-              aria-label={`${chip.label} ruler`} aria-valuetext={`${input.val} ${chip.unit}`}
-              onChange={(e) => set({ val: fromPos(ruler, +e.target.value) })}
-              onKeyDown={(e) => {
-                // one arrow press is one real step, not a thousandth of the ruler
-                const d = ({ ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 } as Record<string, number>)[e.key];
-                if (!d) return;
-                e.preventDefault();
-                set({ val: Math.min(chip.max, Math.max(chip.min, Number((input.val + d * chip.step).toFixed(2)))) });
-              }} />
-            <div className="marks" aria-hidden="true">{minorTicks(ruler).map((v) => <i key={v} style={{ left: `${toPos(ruler, v) / 10}%` }} />)}</div>
-            <div className="ticks" aria-hidden="true">{ruler.ticks.map(([v, l]) => <span key={l} style={{ left: `${toPos(ruler, v) / 10}%` }}>{l}</span>)}</div>
           </div>
-          <div className="controls">
+          <div className="stage"><svg ref={svgRef} viewBox="0 0 1240 600" role="img" aria-label={`${R.N}-motor drone with ${D} inch props`} />
+            {compact && <p className="legend" aria-hidden="true">1 Frame · 2 Motor · 3 Prop · 4 ESC · 5 Controller · 6 Battery</p>}
+          </div>
+          <div className="opts">
             {input.mode === "kv" && (
               <div><label htmlFor="cells">Cells (S)</label>
                 <select id="cells" value={R.S as number} onChange={(e) => set({ S: +e.target.value })}>
@@ -216,9 +197,8 @@ export default function Builder() {
               <select id="role" value={R.role as string} onChange={(e) => set({ role: e.target.value })}>
                 {(R.av as string[]).map((r) => <option key={r} value={r}>{(RN as Record<string, string>)[r]}</option>)}
               </select></div>
-          </div>
           <details className="fold small" open={startOpen} onToggle={(e) => setStartOpen(e.currentTarget.open)}>
-            <summary>Start from something else <span className="hint">(now: {chip.label})</span></summary>
+            <summary>Start from something else</summary>
             <p id="knowl" className="hint" style={{ margin: "8px 0 6px" }}>I know my</p>
             <div className="chips" role="group" aria-labelledby="knowl">
               {CHIPS.map((c) => (
@@ -227,6 +207,22 @@ export default function Builder() {
                 </button>))}
             </div>
           </details>
+          </div>
+          <div className="scale">
+            <input className="ruler" type="range" min={0} max={1000} step={1} value={toPos(ruler, input.val)}
+              aria-label={`${chip.label} ruler`} aria-valuetext={`${input.val} ${chip.unit}`}
+              onChange={(e) => set({ val: fromPos(ruler, +e.target.value) })}
+              onKeyDown={(e) => {
+                // one arrow press is one real step, not a thousandth of the ruler
+                const d = ({ ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 } as Record<string, number>)[e.key];
+                if (!d) return;
+                e.preventDefault();
+                set({ val: Math.min(chip.max, Math.max(chip.min, Number((input.val + d * chip.step).toFixed(2)))) });
+              }} />
+            <div className="marks" aria-hidden="true">{minorTicks(ruler).map((v) => <i key={v} style={{ left: `${toPos(ruler, v) / 10}%` }} />)}</div>
+            <div className="ticks" aria-hidden="true">{ruler.ticks.map(([v, l]) => <span key={l} style={{ left: `${toPos(ruler, v) / 10}%` }}>{l}</span>)}</div>
+          </div>
+          <div className="alerts">
           {(R.w as string[]).map((w) => <div key={w} className="warn">{w}</div>)}
           {input.mode !== "prop" && R.po && (
             <div className="controls" style={{ marginTop: 12 }}>
@@ -235,9 +231,13 @@ export default function Builder() {
                   {(R.po as { d: number; tag: string }[]).map((o) => <option key={o.d} value={o.d}>{o.d}&quot; - {o.tag}</option>)}
                 </select></div>
             </div>)}
-        </section>
+          </div>
+        </div>
+      </section>
 
-        <section className="panel actions" aria-label="Build actions">
+      <div className="band"><BuildSummary metrics={summaryMetrics(R)} label="Build summary" /></div>
+
+        <section className="actions" aria-label="Build actions">
           <button type="button" onClick={undo} disabled={!past.length}>Undo</button>
           <button type="button" onClick={reset}>Reset</button>
           <input type="text" aria-label="Build name" placeholder={D_LABEL(R)} maxLength={80} value={saveName} onChange={(e) => setSaveName(e.target.value)} />
@@ -248,10 +248,16 @@ export default function Builder() {
           {note && <span className="hint" role="status">{note}</span>}
         </section>
 
-        <PartsPanel input={input} R={R} set={set} motors={feed.motors} />
-
-        <section id="frame" className={`panel${isPick("frame") ? " on" : ""}`}>
-          <div className="step">Step 1</div><h2>Frame</h2>
+      <div className="work">
+        <section className="detail" aria-label="Your build, part by part">
+          <div id="tabs" className="tabs" role="tablist" aria-label="Parts of the build" onKeyDown={onTabKey}>
+            {SECTIONS.map((s) => (
+              <button key={s.id} id={`tab-${s.id}`} type="button" role="tab" aria-selected={active === s.id} aria-controls="tabpanel" tabIndex={active === s.id ? 0 : -1} onClick={() => go(s.id)}>
+                <b>{s.title}</b><small>{tabValue[s.id]}</small>
+              </button>))}
+          </div>
+          <div id="tabpanel" role="tabpanel" aria-labelledby={`tab-${active}`} key={active}>
+            {active === "frame" && <>
           <Rows rows={[
             ["Layout", ({ 4: "Quad", 6: "Hexa", 8: "Octo" } as Record<number, string>)[R.N as number] ?? `${R.N} motors`],
             ["Wheelbase", `~${Math.round(R.W as number)} mm`, R.c ? `Typical frames: ${R.c.wb} mm` : "Prop diameter / sin(180/arms) + 10% margin", <Tag you={input.mode === "wb"} why="Prop diameter / sin(180 / arms) plus a margin so neighbouring props do not touch" />],
@@ -261,10 +267,8 @@ export default function Builder() {
             ["Thrust-to-weight", `${r1(R.TWR as number)} : 1`, <>Hover throttle about {Math.round((R.thr as number) * 100)}%<div className="bar"><i style={{ width: `${Math.round((R.thr as number) * 100)}%` }} /></div></>],
             ["Hover power / current", `${Math.round(R.Ph)} W / ${r1(R.Ih)} A`, `${r1(R.gw)} g/W, est. flight time ${r1(R.ft as number)} min hovering (real flying is shorter)`],
           ]} />
-        </section>
-
-        <section id="motors" className={`panel${isPick("motors") ? " on" : ""}`}>
-          <div className="step">Step 2</div><h2>Motors and props</h2>
+</>}
+            {active === "motors" && <>
           <Rows rows={[
             ["Stator size", R.stat],
             ["KV", `${kf(R.kv as number)} KV`, `Options for ${R.S}S: ${(R.kvs as number[]).map(kf).join(" / ")}`, <Tag you={input.mode === "kv" || input.kvOv > 0} why="One of three KV values published for this prop size and cell count" />],
@@ -273,10 +277,8 @@ export default function Builder() {
             ["Peak current / motor", `${r1(R.Imax)} A`, `${Math.round(R.Itot)} A total at full throttle`],
             R.phys && ["Physics check at full throttle", `${Math.round(R.phys.thrustG)} g and ${r1(R.phys.amps)} A per motor`, `The class estimate above assumes ${Math.round(R.phys.classTmax)} g. This check uses measured static prop data (University of Illinois) and ${R.phys.irSource === "yours" ? "your" : "a typical"} ${r1(R.phys.irMohm)} mΩ motor, at ${r1(R.S * 3.7)} V. Checked against 6 published tests of 5 inch props, it was within about 20% on thrust, and the current read 15 to 35% high. It is only shown for props up to 5.5 inch because there is nothing published to check larger ones against. Pitch is not used.`],
           ]} />
-        </section>
-
-        <section id="power" className={`panel${isPick("power") ? " on" : ""}`}>
-          <div className="step">Step 3</div><h2>Power</h2>
+</>}
+            {active === "power" && <>
           <Rows rows={[
             ["Battery", R.bat],
             ["Voltage", `${r1(R.S * R.ch.nom)} V nominal, ${r1(R.S * R.ch.mx)} V full`, `${R.S}S pack`, <Tag you={input.mode === "cells" || input.S > 0} why={`Suggested cell counts for this size: ${(R.so as number[]).join(", ")}S`} />],
@@ -289,10 +291,8 @@ export default function Builder() {
             ["PDB / power module", R.pdb],
             ["BEC", R.bec],
           ]} />
-        </section>
-
-        <section id="brain" className={`panel${isPick("brain") ? " on" : ""}`}>
-          <div className="step">Step 4</div><h2>Flight controller and firmware</h2>
+</>}
+            {active === "brain" && <>
           <div className="controls" style={{ marginTop: 8 }}>
             <div><label htmlFor="fw">Firmware</label>
               <select id="fw" value={input.fw} onChange={(e) => set({ fw: e.target.value as BuildInput["fw"] })}>
@@ -300,19 +300,17 @@ export default function Builder() {
               </select></div>
           </div>
           <Rows rows={[["Flight controller", R.fc], ["Firmware", R.fwName]]} />
-        </section>
-
-        <section id="tune" className={`panel${isPick("tune") ? " on" : ""}`}>
-          <details className="fold">
-            <summary><div className="step">Step 5</div><h2>Tune</h2><p className="hint">Starting settings for your flight controller. Open when the drone is built.</p></summary>
+</>}
+            {active === "tune" && <>
+              <p className="hint" style={{ marginTop: 12 }}>Starting settings for your flight controller. Use them when the drone is built.</p>
             <p className="note" style={{ marginTop: 4 }}>{R.fwNote}</p>
             <pre className="cli" tabIndex={0}>{R.flight}</pre>
             <button className="copy" type="button" onClick={() => navigator.clipboard?.writeText(String(R.flight))}>Copy</button>
-          </details>
-        </section>
-
+            </>}
+          </div>
         <p className="note">Every size, KV and current figure is an estimate from published manufacturer pairings and builder rules, not a measurement of your parts. Heavy-lift PID values are starting points: run AutoTune and check your motor&apos;s own thrust table before the first flight.</p>
-      </div>
+        </section>
+        <PartsPanel input={input} R={R} set={set} motors={feed.motors} />
       </div>
 
       <PartsList R={R} name={title} />

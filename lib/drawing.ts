@@ -11,6 +11,8 @@ export interface DrawOpts {
   mini?: boolean;
   /** small screens: numbered badges on the parts instead of stickers, cropped to the drone */
   compact?: boolean;
+  /** big screens: the drone in the middle of a wide sheet, stickers on both sides, drawn larger the bigger the drone is */
+  wide?: boolean;
   /** one angle per motor (radians) while arms are moving; evenly spaced when left out */
   angles?: number[];
   /** blade rotation in degrees, for the moment after a change */
@@ -63,7 +65,9 @@ export function drawDrone(svgEl: SVGSVGElement, o: DrawOpts){
   while(svg.firstChild)svg.removeChild(svg.firstChild);
   const g=geometry(o.n,o.propMm,o.wbMm,o.angles);
   const state={sel:o.sel};
-  const CX=330, CY=330, FIT=470;                   // drone circle fits FIT px
+  // on the wide sheet a bigger drone is also drawn bigger (1.2" to 40", log scale)
+  const grow=Math.min(1,Math.max(0,Math.log(g.prop/MM/1.2)/Math.log(40/1.2)));
+  const CX=o.wide?620:330, CY=o.wide?296:330, FIT=o.wide?560*(0.74+0.26*grow):470; // drone circle fits FIT px
   const s=FIT/(g.wb+g.prop);                       // px per mm
   const X=x=>CX+x*s, Y=y=>CY+y*s;
 
@@ -96,9 +100,10 @@ export function drawDrone(svgEl: SVGSVGElement, o: DrawOpts){
     const r=g.prop/2*s, cx=X(m.x), cy=Y(m.y);
     const grp=el("g",{transform:`rotate(${(m.a*180/Math.PI)+90} ${cx} ${cy})`},layer.props);
     el("circle",{cx,cy,r,fill:sel("prop")?"rgba(255,212,0,.35)":"none",stroke:"var(--ink)","stroke-width":1,"stroke-dasharray":"6 4"},grp);
+    const blades=el("g",{class:"blades",style:`transform-origin:${cx}px ${cy}px;animation-direction:${m.cw?"normal":"reverse"}`},grp);
     [0,180].forEach(rot=>{
       el("path",{d:`M ${cx} ${cy} C ${cx+r*0.25} ${cy-r*0.14} ${cx+r*0.8} ${cy-r*0.16} ${cx+r} ${cy-r*0.04} C ${cx+r*0.8} ${cy+r*0.1} ${cx+r*0.3} ${cy+r*0.1} ${cx} ${cy} Z`,
-        fill:"none",stroke:"var(--ink)","stroke-width":1.5,transform:`rotate(${rot+(m.cw?1:-1)*(o.spin||0)} ${cx} ${cy})`},grp);
+        fill:"none",stroke:"var(--ink)","stroke-width":1.5,transform:`rotate(${rot+(m.cw?1:-1)*(o.spin||0)} ${cx} ${cy})`},blades);
     });
   });
 
@@ -149,10 +154,10 @@ export function drawDrone(svgEl: SVGSVGElement, o: DrawOpts){
 
   // reference + scale bar
   const refS=190*s;
-  if(!o.mini && refS>45 && refS<FIT*0.5) banana(svg,s,CX-FIT/2+refS/2-30,CY+FIT/2-22);
+  if(!o.mini && refS>45 && refS<FIT*0.5) banana(svg,s,o.wide?1216-refS/2:CX-FIT/2+refS/2-30,o.wide?520:CY+FIT/2-22);
   // scale bar: pick nice mm
   const nice=[1,2,5,10,20,50,100,200,500,1000].find(v=>v*s>=70)||1000;
-  const sbx=36, sby=624;
+  const sbx=o.wide?24:36, sby=o.wide?572:624;
   if(!o.mini){
   el("line",{x1:sbx,y1:sby,x2:sbx+nice*s,y2:sby,stroke:"var(--ink)","stroke-width":1.5},svg);
   el("line",{x1:sbx,y1:sby-5,x2:sbx,y2:sby+5,stroke:"var(--ink)","stroke-width":1.5},svg);
@@ -171,6 +176,15 @@ export function drawDrone(svgEl: SVGSVGElement, o: DrawOpts){
   ];
   const lx=660, lw=320, top=40, step=86;
   list.forEach(p=>{const L=o.labels&&o.labels[p.id];if(L)p.l=L});
+  const SW=248, SH=74;
+  if(o.wide){ // three stickers each side, each pointing at the nearest copy of its part
+    const last=g.motors[g.motors.length-1];
+    list[0].a=[X(last.x*0.55),Y(last.y*0.55)];
+    list[4].a=[X(0)-fcS/2,Y(-g.wb*0.04)];
+    list[5].a=[X(0)-bw/2,by+bl*0.6];
+    const spot={frame:[24,24],fc:[24,190],battery:[24,356],prop:[968,24],motor:[968,190],esc:[968,356]};
+    list.forEach(p=>p.at=spot[p.id]);
+  }
   list.sort((p,q)=>p.a[1]-q.a[1]);
   list.forEach((p,i)=>{
     const y=top+i*step, on=sel(p.id);
@@ -187,6 +201,17 @@ export function drawDrone(svgEl: SVGSVGElement, o: DrawOpts){
     const grp=el("g",{class:"part",tabindex:0,role:"button","aria-pressed":on,"aria-label":p.name});
     grp.addEventListener("click",()=>pick(p.id));
     grp.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(p.id)}});
+    if(o.wide){
+      const [bx,by0]=p.at, left=bx<CX, edge=left?bx+SW:bx, ly=by0+22, [ax,ay]=p.a;
+      el("polyline",{points:`${ax},${ay} ${left?edge+44:edge-44},${ly} ${edge},${ly}`,fill:"none",stroke:"var(--ink)","stroke-width":on?2.5:1},grp);
+      el("circle",{cx:ax,cy:ay,r:on?5:3.5,fill:on?"#ffd400":"var(--ink)",stroke:"var(--ink)","stroke-width":1.5},grp);
+      el("rect",{class:"sticker",x:bx,y:by0,width:SW,height:SH},grp).style.fill=on?"#ffd400":"var(--paper)";
+      const short=(t:string)=>t.length>33?t.slice(0,32).trimEnd()+"…":t;
+      const ts=[txt(p.name,bx+12,by0+24,{"font-size":17,"font-weight":700},grp),txt(short(p.l[0]),bx+12,by0+44,{"font-size":13.5},grp),txt(short(p.l[1]),bx+12,by0+62,{"font-size":13.5},grp)];
+      if(on)ts.forEach(t=>t.style.fill="#1a1b1d");
+      el("rect",{class:"hit",x:bx,y:by0,width:SW,height:SH},grp);
+      return;
+    }
     // leader: from anchor horizontally out to the sticker with one elbow
     const ax=p.a[0],ay=p.a[1], ex=lx-14;
     el("polyline",{points:`${ax},${ay} ${Math.max(ax+14,lx-40)},${y+30} ${lx},${y+30}`,fill:"none",stroke:on?"var(--ink)":"var(--ink)","stroke-width":on?2:1},grp);
@@ -205,7 +230,8 @@ export function drawDrone(svgEl: SVGSVGElement, o: DrawOpts){
   const bind=(node,id)=>{node.style.cursor="pointer";node.addEventListener("click",()=>pick(id))};
   [[layer.arms,"frame"],[layer.body,"frame"],[layer.props,"prop"],[layer.motors,"motor"],[layer.stack,"fc"],[layer.battery,"battery"]].forEach(([n,id])=>bind(n,id));
   if(o.mini){svg.querySelectorAll(".tb,.part,.sb").forEach(n=>n.remove());svg.setAttribute("viewBox","70 90 520 470")}
-  else if(o.compact){svg.querySelectorAll(".tb").forEach(n=>n.remove());svg.setAttribute("viewBox","70 90 520 470")}
+  else if(o.compact){svg.querySelectorAll(".tb").forEach(n=>n.remove());svg.setAttribute("viewBox","70 90 520 505")}
+  else if(o.wide){svg.querySelectorAll(".tb").forEach(n=>n.remove());svg.setAttribute("viewBox","0 0 1240 600")}
   else svg.setAttribute("viewBox","0 0 1000 640")
   if(focused)[...svg.querySelectorAll(".part")].find(n=>n.getAttribute("aria-label")===focused)?.focus({preventScroll:true});
   svg.setAttribute("aria-description",`${g.n} motor drone, ${f1(g.prop/MM)} inch props, wheelbase ${fmtMm(g.wb)}`);
