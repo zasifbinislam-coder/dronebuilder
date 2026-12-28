@@ -4,7 +4,7 @@ import { buildParts, priceLines, toCsv, toText, type AutoPrices, type ExtraLine,
 import { queryFor, searchUrl, SHOPS } from "@/lib/prices";
 import { download, safeName } from "@/lib/export";
 import { buyChecks, checkSummary, type CheckItem } from "@/lib/buyCheck";
-import BuildSummary from "./BuildSummary";
+import Tick from "./Tick";
 import type { BuildResult } from "@/lib/types";
 
 const KEY = "drone.prices";
@@ -110,9 +110,24 @@ export default function PartsList({ R, name }: { R: BuildResult & Record<string,
   const file = safeName(name);
   const looking = Object.values(found).some((f) => f.status === "loading");
 
+  // closed on screen until you ask for it, but a printed page always carries the list
+  const fold = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    let was = false;
+    const before = () => { if (fold.current) { was = fold.current.open; fold.current.open = true; } };
+    const after = () => { if (fold.current) fold.current.open = was; };
+    window.addEventListener("beforeprint", before); window.addEventListener("afterprint", after);
+    return () => { window.removeEventListener("beforeprint", before); window.removeEventListener("afterprint", after); };
+  }, []);
+
   return (
     <section id="list" className="panel" aria-label="Parts list and cost">
-      <div className="step">Shopping list</div><h2>Parts list and cost</h2>
+      <p className="sr-only" role="status">{looking ? "" : `Total ${nothingPriced ? "not known yet" : `${money(total)} ${s.currency}`}. ${checkText ? `Check before you buy: ${checkText}.` : "Nothing to check."}`}</p>
+      <details className="fold" ref={fold}>
+      <summary>
+        <h2>Parts list and cost</h2>
+        <span className="cost"><b><Tick value={nothingPriced ? "no prices yet" : `${money(total)} ${s.currency}`} /></b>{checkText && <em>Check before you buy: {checkText}</em>}</span>
+      </summary>
       <p className="note" style={{ marginTop: 0 }}>
         {s.online ? "Prices are looked up online as your parts change, from RCShop BD (Dhaka) and two US shops, RaceDayQuads and Rotor Riot. US prices are converted and do not include shipping or import duty. " : "Online lookup is off. "}
         Matches come from the shops&apos; search results, so check each title is the part you want. A price you type always replaces the found one.
@@ -124,11 +139,6 @@ export default function PartsList({ R, name }: { R: BuildResult & Record<string,
         <label className="check"><input type="checkbox" checked={s.local} disabled={!s.online} onChange={(e) => { setFound({}); setS((p) => ({ ...p, local: e.target.checked })); }} /> Bangladesh shops first</label>
         <button type="button" onClick={() => { setFound({}); setTick((t) => t + 1); }} disabled={!s.online || looking}>{looking ? "Looking up…" : "Refresh prices"}</button>
       </div>
-      <p className="sr-only" role="status">{looking ? "" : `Total ${nothingPriced ? "not known yet" : `${money(total)} ${s.currency}`}. ${checkText ? `Check before you buy: ${checkText}.` : "Nothing to check."}`}</p>
-      <BuildSummary label="Cost summary" metrics={[
-        { label: "Total", value: nothingPriced ? "no prices yet" : `${money(total)} ${s.currency}` },
-        { label: "Check before you buy", value: checkText || "Nothing to check", warn: !!checkText },
-      ]} />
       <div className="tablewrap">
         <table className="lib pl">
           <caption className="sr-only">Parts list: what to buy, how many, unit price and total</caption>
@@ -187,6 +197,7 @@ export default function PartsList({ R, name }: { R: BuildResult & Record<string,
         <button type="button" onClick={() => navigator.clipboard?.writeText(toText(name, withNames, total, s.currency, unpriced))}>Copy</button>
         <button type="button" onClick={() => window.print()}>Print</button>
       </div>
+      </details>
     </section>
   );
 }

@@ -283,9 +283,6 @@ table.pl small.why{margin-left:0;border-bottom:0;cursor:auto;color:var(--warn-te
 .fold>summary .hint{margin:0}
 .fold>summary::after{content:"Show";position:absolute;right:0;top:0;font-weight:600;text-decoration:underline}
 .fold[open]>summary::after{content:"Hide"}
-.fold.small{margin-top:16px;padding-top:12px;border-top:1px solid var(--rule)}
-.fold.small>summary{font-weight:600;font-size:14px}
-.fold.small>summary::after{top:auto}
 .fold>.grid2{margin-top:12px}
 
 @supports (field-sizing:content){.size .big input{field-sizing:content;width:auto;min-width:2ch}}
@@ -326,7 +323,6 @@ table.sg button:hover,.panel#list .controls button:hover:enabled{background:var(
 .size .big input{font-size:104px;line-height:.95;height:104px;letter-spacing:-.045em;border-bottom-width:6px}
 .size .big input{max-width:230px}
 .opts select{width:100%}
-.opts .fold.small{margin-top:0}
 .opts .chips button{padding:6px 10px;font-size:14px}
 .scale .ruler{height:44px;margin:0}
 .scale .ruler::-webkit-slider-runnable-track{height:4px}
@@ -485,3 +481,14 @@ table.lib tr.on td{background:var(--accent);color:#1a1b1d}table.lib tr.on :is(a,
 }
 @media (max-width:600px){.chain-steps li{grid-template-columns:28px minmax(0,1fr)}.chain-steps li::before{grid-row:1/4}.chain-steps .rule{grid-column:2}}
 @media print{.page-head,.deck{display:none!important}}
+
+/* the size you know: all six choices in view */
+.opts .chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.opts .chips button{padding:6px 4px;justify-content:center;white-space:nowrap;font-size:13.5px}
+/* parts list: closed until asked for, with the total always in view */
+#list .fold>summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 24px;padding-block:8px}
+#list .fold>summary:hover h2{text-decoration:underline;text-decoration-thickness:3px;text-decoration-color:var(--accent);text-underline-offset:6px}
+#list .fold>summary::after{top:14px}
+.cost b{font-size:26px;margin-right:16px}.cost em{font-style:normal;font-weight:600;color:var(--warn-text)}
+@media (max-width:700px){.cost em{display:block}}
+@media print{.fold>summary::after{content:none!important}}

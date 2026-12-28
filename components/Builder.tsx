@@ -118,8 +118,6 @@ export default function Builder() {
   const title = saveName.trim() || `${D_LABEL(R)}`;
   const chip = CHIPS.find((c) => c.id === input.mode)!;
   const ruler = RULERS[input.mode];
-  const [startOpen, setStartOpen] = useState(false);
-  useEffect(() => { if (input.mode !== "prop") setStartOpen(true); }, [input.mode]);
   /** Switching the known value keeps the current build: seed the new field with what the engine currently shows. */
   const switchMode = (m: Mode) => {
     if (m === input.mode) return;
@@ -202,16 +200,15 @@ export default function Builder() {
               <select id="role" value={R.role as string} onChange={(e) => set({ role: e.target.value })}>
                 {(R.av as string[]).map((r) => <option key={r} value={r}>{(RN as Record<string, string>)[r]}</option>)}
               </select></div>
-          <details className="fold small" open={startOpen} onToggle={(e) => setStartOpen(e.currentTarget.open)}>
-            <summary>Start from something else</summary>
-            <p id="knowl" className="hint" style={{ margin: "8px 0 6px" }}>I know my</p>
+          <div>
+            <label id="knowl">I know my</label>
             <div className="chips" role="group" aria-labelledby="knowl">
               {CHIPS.map((c) => (
                 <button key={c.id} type="button" aria-pressed={input.mode === c.id} onClick={() => switchMode(c.id)}>
                   {input.mode === c.id ? <PinIcon /> : null}{c.label}
                 </button>))}
             </div>
-          </details>
+          </div>
           </div>
           <div className="scale">
             <input className="ruler" type="range" min={0} max={1000} step={1} value={toPos(ruler, input.val)}
