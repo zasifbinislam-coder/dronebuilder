@@ -1,7 +1,7 @@
 import type { BuildResult } from "./types";
 import { RN } from "./engine";
 
-export interface Metric { label: string; value: string; warn?: boolean }
+export interface Metric { label: string; value: string; warn?: boolean; /** the same number in everyday words */ hint?: string }
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
 /** The headline numbers of a build, from the engine result. No new maths: every figure is already in R. */

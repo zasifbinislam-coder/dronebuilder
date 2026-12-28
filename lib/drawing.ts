@@ -82,14 +82,17 @@ export function drawDrone(svgEl: SVGSVGElement, o: DrawOpts){
   txt(`${g.n} MOTORS   ·   REV A   ·   ${new Date().toISOString().slice(0,10)}`,650,607,{"font-size":12},tb);
 
   // draft layers: arms, props, motors, body, stack, battery
+  // everything that flies sits in one group, above its own shadow
+  const shadow=el("g",{class:"shadow"}), craft=el("g",{class:"craft",style:`transform-origin:${CX}px ${CY}px`});
+  if(!o.mini){el("circle",{cx:X(0),cy:Y(0),r:g.bodyR*s},shadow);g.motors.forEach(m=>el("circle",{cx:X(m.x),cy:Y(m.y),r:g.prop/2*s*0.96},shadow));}
   const layer={};
-  ["arms","props","body","stack","battery","motors","dims"].forEach(k=>layer[k]=el("g",{}));
+  ["arms","props","body","stack","battery","motors"].forEach(k=>layer[k]=el("g",{},craft));
+  layer.dims=el("g",{class:"dims"});
 
   // arms
   g.motors.forEach(m=>{
     const w=g.armW*s;
-    el("line",{x1:X(0),y1:Y(0),x2:X(m.x),y2:Y(m.y),stroke:"var(--ink)","stroke-width":w+3,"stroke-linecap":"butt"},layer.arms);
-    el("line",{x1:X(0),y1:Y(0),x2:X(m.x),y2:Y(m.y),stroke:sel("frame")?"var(--accent)":"var(--paper)","stroke-width":w,"stroke-linecap":"butt"},layer.arms);
+    el("rect",{x:X(0),y:Y(0)-w/2,width:g.R*s,height:w,fill:sel("frame")?"var(--accent)":"var(--paper)",stroke:"var(--ink)","stroke-width":1.5,transform:`rotate(${Math.atan2(m.y,m.x)*180/Math.PI} ${X(0)} ${Y(0)})`},layer.arms);
   });
   // body plate
   const body=el("circle",{cx:X(0),cy:Y(0),r:g.bodyR*s,fill:sel("frame")?"var(--accent)":"var(--paper)",stroke:"var(--ink)","stroke-width":1.5},layer.body);
@@ -125,6 +128,7 @@ export function drawDrone(svgEl: SVGSVGElement, o: DrawOpts){
   if(o.leadMm){const lw=Math.max(o.leadMm*s,1.5), top=Y(-g.wb*0.04)+fcS/2;
     [-1,1].forEach(k=>el("line",{x1:X(0)+k*bw*0.28,y1:top,x2:X(0)+k*bw*0.28,y2:by,stroke:"var(--ink)","stroke-width":lw},layer.battery));}
   const bat=el("rect",{x:X(0)-bw/2,y:by,width:bw,height:bl,rx:2,fill:sel("battery")?"var(--accent)":"var(--paper)",stroke:"var(--ink)","stroke-width":1.5},layer.battery);
+  if(!o.mini)el("rect",{class:"charge",x:X(0)-bw/2,y:by,width:bw,height:bl,style:`transform-origin:${X(0)}px ${by+bl}px`},layer.battery);
   const cuts=o.cells?Array.from({length:Math.max(0,Math.ceil(o.cells)-1)},(_,i)=>(i+1)/o.cells):[0.3,0.7];
   cuts.forEach(k=>el("line",{x1:X(0)-bw/2,y1:by+bl*k,x2:X(0)+bw/2,y2:by+bl*k,stroke:"var(--ink)","stroke-width":1},layer.battery));
 
@@ -154,7 +158,7 @@ export function drawDrone(svgEl: SVGSVGElement, o: DrawOpts){
 
   // reference + scale bar
   const refS=190*s;
-  if(!o.mini && refS>45 && refS<FIT*0.5) banana(svg,s,o.wide?1216-refS/2:CX-FIT/2+refS/2-30,o.wide?520:CY+FIT/2-22);
+  if(!o.mini && refS>45 && refS<(o.wide?230:FIT*0.5)) banana(svg,s,o.wide?1216-refS/2:CX-FIT/2+refS/2-30,o.wide?462:CY+FIT/2-22);
   // scale bar: pick nice mm
   const nice=[1,2,5,10,20,50,100,200,500,1000].find(v=>v*s>=70)||1000;
   const sbx=o.wide?24:36, sby=o.wide?572:624;
@@ -229,7 +233,7 @@ export function drawDrone(svgEl: SVGSVGElement, o: DrawOpts){
   // make drawing parts clickable too
   const bind=(node,id)=>{node.style.cursor="pointer";node.addEventListener("click",()=>pick(id))};
   [[layer.arms,"frame"],[layer.body,"frame"],[layer.props,"prop"],[layer.motors,"motor"],[layer.stack,"fc"],[layer.battery,"battery"]].forEach(([n,id])=>bind(n,id));
-  if(o.mini){svg.querySelectorAll(".tb,.part,.sb").forEach(n=>n.remove());svg.setAttribute("viewBox","70 90 520 470")}
+  if(o.mini){svg.querySelectorAll(".tb,.part,.dims,.shadow").forEach(n=>n.remove());svg.setAttribute("viewBox","90 90 480 480")}
   else if(o.compact){svg.querySelectorAll(".tb").forEach(n=>n.remove());svg.setAttribute("viewBox","70 90 520 505")}
   else if(o.wide){svg.querySelectorAll(".tb").forEach(n=>n.remove());svg.setAttribute("viewBox","0 0 1240 600")}
   else svg.setAttribute("viewBox","0 0 1000 640")

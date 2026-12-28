@@ -3,6 +3,8 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { MotorTest } from "@/lib/motors";
 import { useMotors } from "./useMotors";
+import MotorChart from "./MotorChart";
+import PageHead from "./PageHead";
 
 /** Thrust at 0 / 50 / 100 % throttle from the published test rows. Missing points are left out. */
 function Curve({ r }: { r: MotorTest }) {
@@ -22,6 +24,7 @@ function Curve({ r }: { r: MotorTest }) {
 }
 
 const kvOf = (name: string) => { const m = name.match(/(\d{2,5})\s*KV/i); return m ? +m[1] : null; };
+const keyOf = (r: MotorTest) => [r.m, r.prop, r.d, r.S].join("|");
 const hrefFor = (r: MotorTest) => {
   const kv = kvOf(r.m);
   return kv ? `/?mode=kv&val=${kv}&S=${r.S}` : `/?mode=prop&val=${r.d}`;
@@ -31,14 +34,20 @@ export default function MotorLibrary() {
   const { motors: MDB, source, updatedAt } = useMotors();
   const [q, setQ] = useState("");
   const [cells, setCells] = useState(0);
+  // kept by name, not by object: a live refresh replaces every row
+  const [activeKey, setActiveKey] = useState<string | null>(null);
+  const active = MDB.find((r) => keyOf(r) === activeKey) ?? null;
+  const setActive = (r: MotorTest | null) => setActiveKey(r && keyOf(r));
   const rows = useMemo(() => {
     const t = q.trim().toLowerCase();
     return MDB.filter((r) => (!t || `${r.m} ${r.prop}`.toLowerCase().includes(t)) && (!cells || r.S === cells))
       .sort((a, b) => a.d - b.d || a.m.localeCompare(b.m));
   }, [q, cells, MDB]);
+  const shown = useMemo(() => new Set(rows), [rows]);
   const cellOpts = useMemo(() => Array.from(new Set(MDB.map((r) => r.S))).sort((a, b) => a - b), [MDB]);
   return (
     <>
+      <PageHead title="Motor library" lead="How hard real motors push, from the makers' own bench tests. Bigger props lift more, so start with your prop size.">
       <div className="controls">
         <div><label htmlFor="mq">Search</label><input id="mq" type="search" value={q} placeholder="motor or prop" onChange={(e) => setQ(e.target.value)} style={{ width: 240 }} /></div>
         <div><label htmlFor="mc">Cells</label>
@@ -47,23 +56,29 @@ export default function MotorLibrary() {
           </select></div>
         <div className="hint">{rows.length} of {MDB.length} rows · {source === "live" ? `live from the database, updated ${updatedAt?.toLocaleTimeString()}` : "bundled copy (not connected)"}</div>
       </div>
+      <MotorChart all={MDB} shown={shown} active={active} onActive={setActive} hrefFor={hrefFor} />
+      </PageHead>
+      <div className="wrap">
+      <h2>Every test, with its source</h2>
+      <p className="lead">Thrust is for one motor with the prop shown. n/a means the maker did not publish it.</p>
       <div className="tablewrap">
         <table className="lib">
           <thead><tr><th>Motor</th><th>Prop</th><th>Cells</th><th>Thrust 50%</th><th>Thrust max</th><th>Max A</th><th>Curve</th><th></th></tr></thead>
           <tbody>
             {rows.map((r, i) => (
-              <tr key={i}>
+              <tr key={i} className={r === active ? "on" : undefined} onMouseEnter={() => setActive(r)} onMouseLeave={() => setActive(null)}>
                 <td>{r.m}{r.note ? <small>{r.note}</small> : null}</td>
                 <td>{r.prop}<small>{r.d}&quot;</small></td>
                 <td>{r.S}S</td>
                 <td>{r.p50?.[0] != null ? `${r.p50[0]} g` : "n/a"}</td>
                 <td>{r.max[0] != null ? `${r.max[0]} g` : "n/a"}</td>
                 <td>{r.max[1] != null ? `${r.max[1]} A` : "n/a"}</td>
-                <td><Curve r={r} /></td>
+                <td>{r.p50?.[0] != null && r.max[0] != null ? <Curve r={r} /> : <span className="dim">n/a</span>}</td>
                 <td><Link href={hrefFor(r)}>Use in builder</Link><small><a href={r.src} target="_blank" rel="noopener noreferrer">source</a></small></td>
               </tr>))}
           </tbody>
         </table>
+      </div>
       </div>
     </>
   );

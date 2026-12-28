@@ -1,4 +1,6 @@
 import propData from "@/data/prop-static.json";
+import Chain from "@/components/Chain";
+import PageHead from "@/components/PageHead";
 import { xi } from "@/lib/engine";
 import { DIAMETER_BINS, summarizeByDiameter, type PropStatic } from "@/lib/propData";
 
@@ -9,23 +11,9 @@ const bins = summarizeByDiameter(data.items, DIAMETER_BINS);
 
 export default function How() {
   return (
-    <main id="main" className="page prose">
-      <h1>How it works</h1>
-      <p className="lead">One number (usually the prop size) goes through a chain of rules. Everything below says what is a rule from published sources and what is an estimate.</p>
-
-      <h2>The chain</h2>
-      <ol>
-        <li><b>Wheelbase.</b> Prop diameter / sin(180 / arms), plus a margin so neighbouring props do not touch. Quads and small props use typical frame sizes.</li>
-        <li><b>Prop pitch and blades.</b> Chosen by use (racing, freestyle, long range, lift), not by size alone.</li>
-        <li><b>KV.</b> A tip-speed limit turns prop size and cell count into a KV. You get three options: efficient, balanced, punchy.</li>
-        <li><b>Cells.</b> Default cell count by prop size; you can override it.</li>
-        <li><b>Weight and thrust.</b> A class weight (or your own), and a thrust-to-weight target per use.</li>
-        <li><b>Current.</b> Hover and peak current from thrust and voltage.</li>
-        <li><b>ESC, battery, connector, wire, capacitor.</b> A 1.25x margin on peak current, rounded up to a standard size.</li>
-        <li><b>Flight controller and firmware.</b> The split is at 10 inches: Betaflight or INAV below, ArduPilot or PX4 above.</li>
-        <li><b>Tune.</b> Starting gains and filters per firmware version, as a CLI or parameter block you paste in.</li>
-      </ol>
-
+    <main id="main" className="page">
+      <PageHead title="How it works" lead="One number, usually the prop size, decides the rest, one rule after another. Drag the ruler and watch every answer change."><Chain /></PageHead>
+      <div className="wrap prose">
       <h2>Measured, published and estimated</h2>
       <ul>
         <li><b>Published:</b> motor thrust tests (see <a href="/motors">Motors</a>), typical frame sizes, manufacturer ESC and motor pairings, firmware default gains.</li>
@@ -48,6 +36,7 @@ export default function How() {
 
       <h2>What is not a measurement of your parts</h2>
       <p>Every size, KV and current figure is an estimate from published pairings and builder rules. A value you set yourself is marked with a pin and a yellow tag; everything else shows a short &quot;why&quot; on hover.</p>
+      </div>
     </main>
   );
 }

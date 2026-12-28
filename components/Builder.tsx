@@ -12,18 +12,20 @@ import { useMotors } from "./useMotors";
 import PartsPanel from "./PartsPanel";
 import PartsList from "./PartsList";
 import BuildSummary from "./BuildSummary";
+import FlightDeck from "./FlightDeck";
+import { plainHints } from "@/lib/plain";
 import { summaryMetrics } from "@/lib/buildSummary";
 import { RULERS, fromPos, minorTicks, toPos } from "@/lib/ruler";
 import { awgMm, motorAngles, poseBetween, samePose, spinTarget, type Pose } from "@/lib/pose";
 import { reducedMotion } from "@/lib/tween";
 
 type Section = "frame" | "motors" | "power" | "brain" | "tune";
-const SECTIONS: { id: Section; title: string; part: string }[] = [
-  { id: "frame", title: "Frame", part: "frame" },
-  { id: "motors", title: "Motors", part: "motor" },
-  { id: "power", title: "Power", part: "battery" },
-  { id: "brain", title: "Controller", part: "fc" },
-  { id: "tune", title: "Tune", part: "fc" },
+const SECTIONS: { id: Section; title: string; part: string; about: string }[] = [
+  { id: "frame", title: "Frame", part: "frame", about: "The skeleton. It holds everything and sets how far apart the motors sit." },
+  { id: "motors", title: "Motors", part: "motor", about: "They spin the props that push the drone up. KV is how fast a motor turns for each volt: big props want low KV." },
+  { id: "power", title: "Power", part: "battery", about: "The battery stores the energy and the ESCs feed it to the motors. S is the number of cells: more cells, more volts." },
+  { id: "brain", title: "Controller", part: "fc", about: "The brain. It reads the sensors many times a second and keeps the drone level." },
+  { id: "tune", title: "Tune", part: "fc", about: "Starting settings for the flight controller. Use them when the drone is built." },
 ];
 const PART_TO_SECTION: Record<string, Section> = { frame: "frame", motor: "motors", prop: "motors", esc: "power", battery: "power", fc: "brain" };
 
@@ -162,6 +164,8 @@ export default function Builder() {
   const tabValue: Record<Section, string> = {
     frame: `${Math.round(R.W as number)} mm`, motors: `${R.N} x ${kf(R.kv as number)} KV`, power: `${R.S}S, ${R.esc} A`, brain: String(R.fwName), tune: "Settings",
   };
+  const hints = plainHints(R);
+  const surprise = () => { const n = [4, 4, 6, 8]; set({ ...DEFAULT_INPUT, val: fromPos(RULERS.prop, 40 + Math.random() * 920), N: n[Math.floor(Math.random() * n.length)] }); };
   const go = (id: Section) => { setActive(id); setPicked(null); };
   const onTabKey = (e: React.KeyboardEvent) => {
     const i = SECTIONS.findIndex((s) => s.id === active), last = SECTIONS.length - 1;
@@ -182,6 +186,7 @@ export default function Builder() {
           </div>
           <div className="stage"><svg ref={svgRef} viewBox="0 0 1240 600" role="img" aria-label={`${R.N}-motor drone with ${D} inch props`} />
             {compact && <p className="legend" aria-hidden="true">1 Frame · 2 Motor · 3 Prop · 4 ESC · 5 Controller · 6 Battery</p>}
+            <FlightDeck R={R} svgRef={svgRef} />
           </div>
           <div className="opts">
             {input.mode === "kv" && (
@@ -235,11 +240,12 @@ export default function Builder() {
         </div>
       </section>
 
-      <div className="band"><BuildSummary metrics={summaryMetrics(R)} label="Build summary" /></div>
+      <div className="band"><BuildSummary metrics={summaryMetrics(R).map((m, i) => ({ ...m, hint: hints[i] }))} label="Build summary" /></div>
 
         <section className="actions" aria-label="Build actions">
           <button type="button" onClick={undo} disabled={!past.length}>Undo</button>
           <button type="button" onClick={reset}>Reset</button>
+          <button type="button" onClick={surprise}>Surprise me</button>
           <input type="text" aria-label="Build name" placeholder={D_LABEL(R)} maxLength={80} value={saveName} onChange={(e) => setSaveName(e.target.value)} />
           <button type="button" className="primary" onClick={save} title={hasSupabase ? "" : "Accounts are not set up yet"} disabled={!hasSupabase}>{user ? "Save" : "Sign in to save"}</button>
           <button type="button" onClick={copyLink}>Copy link</button>
@@ -257,6 +263,7 @@ export default function Builder() {
               </button>))}
           </div>
           <div id="tabpanel" role="tabpanel" aria-labelledby={`tab-${active}`} key={active}>
+            <p className="about">{SECTIONS.find((s) => s.id === active)!.about}</p>
             {active === "frame" && <>
           <Rows rows={[
             ["Layout", ({ 4: "Quad", 6: "Hexa", 8: "Octo" } as Record<number, string>)[R.N as number] ?? `${R.N} motors`],
@@ -302,7 +309,6 @@ export default function Builder() {
           <Rows rows={[["Flight controller", R.fc], ["Firmware", R.fwName]]} />
 </>}
             {active === "tune" && <>
-              <p className="hint" style={{ marginTop: 12 }}>Starting settings for your flight controller. Use them when the drone is built.</p>
             <p className="note" style={{ marginTop: 4 }}>{R.fwNote}</p>
             <pre className="cli" tabIndex={0}>{R.flight}</pre>
             <button className="copy" type="button" onClick={() => navigator.clipboard?.writeText(String(R.flight))}>Copy</button>

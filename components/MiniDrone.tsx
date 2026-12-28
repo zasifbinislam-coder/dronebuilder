@@ -12,5 +12,5 @@ export default function MiniDrone({ input, label }: { input: Partial<BuildInput>
     const R: any = compute({ ...DEFAULT_INPUT, ...input });
     drawDrone(ref.current, { propMm: R.D * MM, wbMm: R.W, n: R.N, sel: null, onPick: () => {}, mini: true });
   }, [input]);
-  return <svg ref={ref} viewBox="70 90 520 470" role="img" aria-label={label} className="mini" />;
+  return <svg ref={ref} viewBox="90 90 480 480" role="img" aria-label={label} className="mini" />;
 }

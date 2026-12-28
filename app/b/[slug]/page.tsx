@@ -5,6 +5,7 @@ import { anonClient } from "@/lib/supabase";
 import { getBuildBySlug } from "@/lib/builds";
 import { toQuery } from "@/lib/share";
 import BuildFacts from "@/components/BuildFacts";
+import PageHead from "@/components/PageHead";
 import MiniDrone from "@/components/MiniDrone";
 
 // Rendered on the server with the anon key, so Google can index it and row-level security
@@ -24,12 +25,12 @@ export default async function SharedBuild({ params }: { params: Promise<{ slug: 
   const q = toQuery(b.input);
   return (
     <main id="main" className="page">
-      <h1>{b.name}</h1>
-      <p className="lead">A shared drone build. Every figure is an estimate.</p>
+      <PageHead title={b.name} lead="A shared drone build. Every figure is an estimate.">
       <div className="share">
-        <div style={{ maxWidth: 360 }}><MiniDrone input={b.input} label={`${b.name} top view`} /></div>
+        <div className="big-mini"><MiniDrone input={b.input} label={`${b.name} top view`} /></div>
         <div><BuildFacts input={b.input} /><p><Link className="primary linklike" href={q ? `/?${q}` : "/"}>Open in the builder</Link></p></div>
       </div>
+      </PageHead>
     </main>
   );
 }

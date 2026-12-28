@@ -1,5 +1,6 @@
 import specs from "@/data/motor-specs.json";
 import { filterSpecs, type SpecRow } from "@/lib/motorSpecs";
+import FilterForm from "./FilterForm";
 import { first } from "@/lib/webParams";
 
 const data = specs as unknown as { generatedAt: string; source: string; items: SpecRow[] };
@@ -20,13 +21,13 @@ export default function MotorSpecs({ sp }: { sp: SpecParams }) {
     <section id="specs" aria-labelledby="specs-h">
       <h2 id="specs-h" style={{ marginTop: 32 }}>Published specifications</h2>
       <p className="lead">{data.items.length.toLocaleString("en-US")} FPV and multirotor motors with the numbers each maker publishes: KV, weight, resistance, peak current, mounting pattern. These are datasheet values, <b>not measured</b>, and are kept apart from the thrust tests above. n/a means the maker did not publish it.</p>
-      <form method="get" action="/motors#specs" className="controls">
+      <FilterForm action="/motors" className="controls">
         <div><label htmlFor="sq">Search</label><input id="sq" name="sq" type="search" defaultValue={q} placeholder="e.g. xing 2207, kv 1750" maxLength={60} style={{ width: 240 }} /></div>
         <div><label htmlFor="sst">Stator</label><select id="sst" name="sst" defaultValue={st}><option value="">Any</option>{statorOpts.map((s) => <option key={s} value={s}>{s}</option>)}</select></div>
         <div><label htmlFor="smfr">Maker</label><select id="smfr" name="smfr" defaultValue={mfr}><option value="">All makers</option>{mfrs.map((m) => <option key={m} value={m}>{m}</option>)}</select></div>
         <button type="submit" className="primary">Apply</button>
-        {(q || st || mfr) && <a href="/motors#specs" className="hint">Clear</a>}
-      </form>
+        {(q || st || mfr) && <a href="/motors#specs">Clear filters</a>}
+      </FilterForm>
       <p className="hint" role="status">{rows.length.toLocaleString("en-US")} of {data.items.length.toLocaleString("en-US")} motors match{rows.length > CAP ? `, showing the first ${CAP}` : ""}.</p>
       {rows.length === 0 ? <p className="cat-empty">Nothing matches. Try fewer words or clear the filters.</p> : (
         <div className="tablewrap">
